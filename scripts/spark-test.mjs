@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import site from '../worker/index.js'
 const records=new Map()
-const env={BUCKET:{get:k=>records.has(k)?Response.json(records.get(k)):null,put:(k,s)=>records.set(k,JSON.parse(s)),list:async({prefix})=>({objects:[...records.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key,uploaded:new Date()}))})}}
+const env={BUCKET:{get:k=>records.has(k)?Response.json(records.get(k)):null,put:(k,s)=>records.set(k,JSON.parse(s)),list:async({prefix})=>({objects:[...records.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key,uploaded:new Date('2027-01-15T12:00:00Z')}))})}}
 const request=(path,opts={})=>site.fetch(new Request('https://test'+path,{headers:{'oai-authenticated-user-id':'u'},...opts}),env)
 const call=async(name,company,report)=> (await (await request('/mcp',{method:'POST',body:JSON.stringify({id:1,method:'tools/call',params:{name,arguments:{company,report:JSON.stringify(report)}}})})).json()).result
 const guide=(await call('assessment_guide','EXAMPLE')).content[0].text
@@ -10,6 +10,7 @@ const draft={...schema.vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE
 const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
 draft.machine=draft.machine.map(()=>[4,points,'d'])
 draft.cylinders=draft.cylinders.map(()=>[4,3,points,points,'q'])
+draft.debtReview={basis:'gross',start:100,end:80,outlook:3}
 for(const code of Object.keys(draft.plugs))draft.plugs[code]=['Neutral',points,'c']
 draft.plugs.M1=['Live',points,'c']
 draft.business=draft.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])

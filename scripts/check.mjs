@@ -4,7 +4,7 @@ let map=new Map(),env={BUCKET:{put:(k,v)=>map.set(k,v),get:k=>map.has(k)?Respons
 async function call(method,name,report){
 let req=new Request('https://test/mcp',{method:'POST',headers:{'oai-authenticated-user-id':'u'},body:JSON.stringify({id:4,method,params:{name,arguments:{company:'TVSMOTOR',report:JSON.stringify(report)}}})})
 return (await (await site.fetch(req,env)).json()).result}
-assert.equal((await call('tools/list')).tools.length,3)
+assert.deepEqual((await call('tools/list')).tools.map(t=>t.name),['sector_rankings','assessment_guide','save_assessment','get_machine_dimension','update_machine_dimension'])
 const guide=(await call('tools/call','assessment_guide')).content[0].text
 const schema=JSON.parse(guide.split('\n').at(-1).split(' After research call')[0])
 const page=await (await site.fetch(new Request('https://test/'),env)).text()
@@ -198,6 +198,7 @@ const draft={...schema.vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE
 const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
 draft.machine=draft.machine.map(()=>[4,points,'d'])
 draft.cylinders=draft.cylinders.map(()=>[4,3,points,points,'q'])
+draft.debtReview={basis:'gross',start:100,end:80,outlook:3}
 for(const code of Object.keys(draft.plugs))draft.plugs[code]=['Neutral',points,'c']
 draft.plugs.M1=['Live',points,'c']
 draft.business=draft.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])

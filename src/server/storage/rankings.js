@@ -1,0 +1,16 @@
+async function saved(env,user,cursor){
+ if(!user||!env.BUCKET)throw Error('Sign in to see your saved reviews.')
+ let list=[],skipped=0,prefix=user+'/',page=await env.BUCKET.list({prefix,limit:40,include:['customMetadata'],...(cursor?{cursor}:{})})
+ const prefs=await readPrefs(env,user)
+ const objects=page.objects.filter(o=>{
+ if(!o.key.startsWith(prefix)||!o.key.endsWith('.json'))return false
+
+ return true})
+ for(let i=0;i<objects.length;i+=5)await Promise.all(objects.slice(i,i+5).map(async o=>{
+ try{
+ const v=await (await env.BUCKET.get(o.key)).json()
+ if(v.company&&!v.demo&&!excluded(v.ticker||v.research?.ticker)&&!excluded(v.company)){const key=o.key.slice(prefix.length,-5);list.push({...assignBucket(summary(v,key,+new Date(o.uploaded)||0),prefs.assignments),spark:sparkSummary(v,key),...(v.sparkSupplement?{complete:true,plugCoverage:100,referenceCounts:plugNames.map(s=>sparkSnapshot(v).rows.filter(x=>x.status===s).length)}:{})})}
+ }catch{skipped++}
+ }))
+ return {selection:cursor?null:await readSelection(env,user),actions:cursor?null:await readActions(env,user),reports:cursor?null:await readRanks(env,user),weekly:cursor?null:await readWeekly(env,user),core:cursor?null:await readCore(env,user),rows:dedupe(list),prefs,skipped,cursor:page.truncated?page.cursor:null}
+}
