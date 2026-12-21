@@ -10,6 +10,7 @@ const draft={...schema.vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE
 const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
 draft.machine=draft.machine.map(()=>[4,points,'d'])
 draft.cylinders=draft.cylinders.map(()=>[4,3,points,points,'q'])
+draft.debtReview={basis:'gross',start:100,end:80,outlook:3}
 for(const code of Object.keys(draft.plugs))draft.plugs[code]=['Neutral',points,'c']
 draft.plugs.M1=['Live',points,'c']
 draft.business=draft.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])

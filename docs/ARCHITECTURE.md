@@ -1,0 +1,42 @@
+# Think Tank India architecture
+
+This refactor preserves the existing Site runtime and data model while organizing source by responsibility. The original code snapshot remains on main; the refactor is a distinct branch.
+
+## Source map
+
+| Concern | Entry point or directory |
+| --- | --- |
+| MACHINE definitions and weights | src/domain/assessment/rule-catalog.mjs |
+| MACHINE, Four Cylinders, business total, debt rules | src/domain/assessment/scoring.mjs |
+| Complete assessment validation | src/domain/assessment/schema.js |
+| Field-level MACHINE revision | src/domain/assessment/machine-revision.mjs; src/server/services/machine-revision.js |
+| Spark Plugs | src/domain/spark; src/server/services/spark-*.js |
+| Business ranking | src/domain/business; src/domain/portfolio |
+| Winner ranking and locked picks | src/domain/portfolio/winner-engine.mjs |
+| Technical assessment | src/domain/technical; src/server/storage/weekly.js |
+| Company detail | src/ui/company |
+| Portfolio and sector views | src/ui/portfolio |
+| Spark visuals | src/ui/spark |
+| Visual styles and HTML | src/ui/styles; src/ui/index.html |
+| HTTP / MCP adapters | src/server/http/router.js; src/server/mcp |
+| Independent write operations | src/server/services |
+| R2 and identity boundaries | src/server/storage; src/server/identity.js |
+| Static source reference data | src/domain/reference; research/ |
+| Build orchestration | src/build/manifest.mjs; src/build/compose.mjs |
+| Regression/unit tests | scripts/ |
+
+## Flow
+
+HTTP/MCP transport → service → validated domain rule → storage. Read models feed the UI. Pure ESM scoring, monthly signals, ranking, winner selection and MACHINE revision functions can run without a browser or storage. The remaining legacy JavaScript fragments are composed in explicit order into the current one-Worker/one-inline-script deployment boundary. This deliberately avoids changing the hosting contract, introducing a new framework, or migrating the database in the same refactor. The manifest is the compatibility boundary; gradually replace fragment dependencies with native imports when changing those modules. No new package dependency is needed.
+
+## Granular assessment changes
+
+The MCP interface adds `get_machine_dimension` and `update_machine_dimension`. Read by stored NSE ticker and dimension M/A/C/H/I/N/E. The read returns the single row, period, prior assessment date, source map, score. Submit only these version fields, the previous row (`before`), new rating (0–5), evidence comment (three/four meaningful points separated by |), source IDs, and optional new sources. Existing source links cannot be overwritten. Only the selected dimension and optional appended sources change; no ranking selection rewrite. The existing score is calculated from the unchanged weights. This is distinct from Spark Plugs A1/A2/A3.
+
+Only complete TTI-V1 reports are supported for this write, not older reference or partial assessments. The persisted record and all matching aliases are read first, previous revision archived, and conditional ETag writes checked. This is not a multi-object transaction: a storage interruption during sequential alias writes can still require reconciliation from the archive. Do not use it on live data until the owner approves deployment and staging smoke tests with representative records pass.
+
+Non-bank full-save validation now lists debtReview in its permitted template; it was previously required but rejected as an unknown property. No scoring weight or existing report value is changed.
+
+## Runtime and data
+
+The managed hosting configuration remains intact. The source contains tracked reference fixtures and research rules, not a backup of the private runtime R2 bucket. Preserve the original Site and do not deploy this branch automatically. A separate authorized data export/backup and staging validation are needed before migrating production hosting.
