@@ -1,0 +1,84 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Think Tank India</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8fe;color:#112b52;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}nav,main{max-width:1120px;margin:auto;padding:24px}header{background:#fff;border-bottom:1px solid #dce6f4}nav,.line,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding-block:16px}nav b{font:700 24px Georgia;margin-right:auto;letter-spacing:-.7px}.muted,small{color:#4b6381;font-size:14px}h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px}h2{font-size:21px}h3{font-size:17px}button,input,select,a{font:inherit;font-size:15px;font-weight:600;background:white;border-radius:10px;border:1px solid #ccd9ed;color:#183f7e;padding:10px 14px;cursor:pointer;text-decoration:none;max-width:100%}select{appearance:none;padding-right:35px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23315664' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center}button:hover,a:hover{border-color:#1e65db}input{flex:1;min-width:min(220px,100%);cursor:text;font-weight:450;font-size:16px}.primary{background:#1357cb;border-color:#1357cb;color:white}form{margin-bottom:10px}#actions{margin:15px 0}.space{justify-content:space-between}.card,details.outer,.tile{border-radius:16px;padding:21px;background:white;border:1px solid #dce5f4;box-shadow:0 2px 5px #082f6505}.card,details.outer,#heading{margin-top:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:17px 0}.tile{text-align:left;display:grid;gap:6px;color:#123565}.tile[aria-pressed=true]{color:white;background:linear-gradient(115deg,#103f96,#145dd7);border-color:#134fbe}.tile[aria-pressed=true] small{color:#e3edff}.tile svg{width:24px;height:24px}.value{font-size:32px;line-height:1.4;letter-spacing:-.7px}.tile small{font-weight:450}.tag{display:inline-block;padding:4px 9px;border-radius:7px;font-size:14px;font-weight:600;background:#eaf2ff;color:#154d9e}.warn{background:#fff1cf;color:#76540e}.bad{background:#ffe5e5;color:#a22230}.ok{background:#d6f4e6;color:#05603c}.strip{background:#e5efff;border-radius:12px;padding:14px 18px}.strip b{font-size:18px}.scroll{overflow:auto;margin-top:14px}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}td,th{padding:12px;border-bottom:1px solid #e5ebf4;vertical-align:top}th{background:#f1f6fd;font-size:14px}td:first-child{min-width:145px;font-weight:600}td:last-child{min-width:200px}td{max-width:520px;overflow-wrap:anywhere}td:nth-child(2){white-space:nowrap}summary{cursor:pointer;font-weight:600;color:#174a97}details p,.card p,li{margin:7px 0;overflow-wrap:anywhere}li::marker{color:#2869d3}ul{padding-left:21px}footer{margin:24px 0}dialog{border:0;color:inherit;width:min(620px,94vw);border-radius:16px;padding:24px}dialog::backdrop{background:#071f4677}dialog p{margin:12px 0}#record a{padding:0;border:0;text-decoration:underline}#intro{padding:30px 0 8px}#intro p{max-width:680px;margin-top:5px}#intro h1{font-size:35px}#message{font-size:14px;color:#35547e}#case .grid{margin:10px 0}#case .grid>div{padding:10px;background:#f4f8ff;border-radius:10px}.casevalue{font-size:22px;font-weight:650}.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.bar{height:6px;background:#edf2fc;width:90px;border-radius:6px;margin-top:6px}.bar span{display:block;background:#2465d4;height:100%;border-radius:6px}[hidden]{display:none!important}
+@media(max-width:700px){main,nav{padding:14px}.card,details.outer{padding:14px}.grid{gap:6px}.tile{padding:11px 8px;font-size:13px}.tile small{font-size:12px}.tile svg,nav .muted{display:none}.value,.casevalue{font-size:21px}.value small{display:block}nav b{font-size:20px}button,input,a{padding:10px}td,th{padding:9px}.tile .line{gap:0}#intro h1{font-size:27px}.casevalue{font-size:18px}#case .grid>div{padding:7px}}
+
+nav a{border:0}nav a[aria-current=page],#bikePick a[aria-pressed=true]{background:#e4efff;color:#114da7}
+#sectorTabs{margin:24px 0;gap:6px;background:#fff;padding:6px;border:1px solid #dce5f4;border-radius:14px}
+#sectorTabs a{border:0;flex:auto;text-align:center;padding:10px 9px;font-size:14px}
+#sectorTabs b{display:inline-block;font-size:13px;background:#e8f1ff;padding:1px 6px;border-radius:6px;margin-left:4px}
+#sectorTabs a[aria-current=page]{background:#104fb3;color:white}
+#sectorTabs a[aria-current=page] b{background:#ffffff30}
+#bikePick{gap:5px}#bikePick a{font-size:14px;padding:7px 12px}
+#cards{display:grid;gap:8px;margin:15px 0}
+.bucket{border:1px solid #d9e5f6;background:white;border-radius:11px;overflow:hidden}
+.bucket>summary{display:flex;align-items:center;gap:11px;padding:11px 15px;list-style:none;color:#173c73}
+.bucket summary::-webkit-details-marker{display:none}
+.bucket>summary:before{content:"";border:solid #5882b3;border-width:0 2px 2px 0;transform:rotate(-45deg);height:7px;width:7px;flex:none}
+.bucket[open]>summary:before{transform:rotate(45deg)}
+.bucket[open]>summary,.bucket>summary:hover{background:#edf4ff}
+.bucket>summary small{margin-left:auto;font-weight:450}.bucket>summary b{background:#e6f0ff;padding:1px 8px;border-radius:8px;font-size:13px}
+.bucket .scroll{margin:0}.bucket p{padding:9px 16px;color:#51698b}
+.compact td,.compact th,.compact td:first-child,.compact td:last-child{min-width:0;white-space:nowrap;padding:8px 10px;font-size:14px;vertical-align:middle;text-align:right}
+.compact td:nth-child(2),.compact th:nth-child(2){text-align:left;width:25%;position:sticky;left:0;background:inherit}
+.compact th:nth-child(2){background:#f1f6fd}.compact td a{font-size:14px;padding:0;background:none;border:none;color:inherit}
+.compact td a:hover{text-decoration:underline}.compact button{font-size:13px;background:transparent;color:inherit;border:1px solid currentColor;padding:3px 8px;border-radius:6px}
+.compact .selected{font-weight:800;text-decoration:underline;text-underline-offset:4px}.compact tbody tr:last-child td{border:0}
+.tone1{background:#103b79;color:white}.tone2{background:#205dad;color:white}.tone3{background:#abcff9;color:#0a315e}.tone4{background:#d4e7ff;color:#123c73}.tone5{background:#edf5ff;color:#163f70}.tone0{background:white;color:#506784}
+.compact td.chart a{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid currentColor;border-radius:8px;font-size:13px}
+.compact td.chart a:hover{background:#ffffff28;text-decoration:none}
+.compact td:nth-child(2) button{margin-left:9px;opacity:.84;font-size:11px;padding:2px 6px}
+.compact td:nth-child(2){width:28%}
+.compact tr:hover td{box-shadow:inset 0 0 0 100px #377bd00b}
+#bucketBox{max-width:470px}#bucketBox label{display:grid;gap:5px;margin:16px 0;font-size:14px;color:#30496d}#bucketBox input{min-width:0}
+#bucketBox select{width:100%}#bucketError{color:#93213c}.bucketTools{margin:14px 0 8px}.bucketTools button,#pickBucket{padding:7px 12px;font-size:14px}
+@media(max-width:920px){nav b{flex:1 1 70%}}
+@media(max-width:620px){.bucket>summary small{display:none}.bucket>summary b{margin-left:auto}.compact td,.compact th{padding:7px}.compact td:nth-child(2){max-width:148px;white-space:normal}#sectorTabs a,nav a,nav button{font-size:13px;padding:8px}nav{gap:4px}#sectorTabs{margin:14px 0}}
+.basis{margin-top:13px;padding:10px 14px;border-radius:10px;background:#e8effb}.basis label{font-size:14px;font-weight:650;cursor:pointer}.basis input{min-width:0;vertical-align:middle;accent-color:#124eb1;width:16px;height:16px}
+
+#tiles .sparkTile{background:white;padding:14px 16px;align-content:center}
+.plugButtons{display:grid;grid-template-columns:1fr 1.1fr 1.3fr;gap:6px}
+.plugButtons button{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:3px;padding:9px 7px;border:none;border-radius:8px;font-size:13px;color:#096246;background:#dcf6ea}
+.plugButtons button:nth-child(3){background:#fff3cd;color:#755300}
+.plugButtons button:nth-child(2){background:#ffe5e9;color:#98283a}
+.plugButtons button:nth-child(4){background:#eeeaff;color:#594392}
+.plugButtons button[aria-pressed=true],.plugButtons button:hover{box-shadow:inset 0 0 0 2px currentColor}
+#panel{scroll-margin-top:12px}
+.plugProof{border-top:1px solid #dce5f4;padding:14px 0;overflow-wrap:anywhere}
+.plugProof h3,.plugProof p{margin:0 0 6px}
+.plugProof small,.sources{font-size:14px;color:#495f7b}
+@media(min-width:761px){#tiles{grid-template-columns:1fr 1fr minmax(270px,1.2fr)}}
+@media(max-width:760px){#tiles{grid-template-columns:1fr}}
+#cards .compact :is(td,th):not(:nth-child(2)){text-align:center;font-variant-numeric:tabular-nums}
+#cards .compact th{white-space:normal;line-height:1.35;padding:12px 9px}
+#cards .compact th:nth-child(3){width:17%;min-width:145px}
+#cards .compact td:nth-child(3){font-weight:750}
+#cards .compact :is(td,th):nth-child(2){width:22%}
+#cards .compact td:nth-child(2){white-space:normal;min-width:124px}
+#cards .compact td:nth-child(2) a{overflow-wrap:anywhere}
+#cards .compact td.selected{text-decoration:none;background:#ffffff12}
+#cards .compact th.selected{text-decoration:none;color:#114d9c;background:#e0ecff}
+#rankingPage #by{max-width:100%}
+</style>
+<header><nav><svg width="36" height="36" viewBox="0 0 36 36"><rect fill="#1357cb" width="36" height="36" rx="10"/><path fill="white" d="M6 8h24v4H6zm4 7h4v13h-4zm7 0h4v13h-4zm7 0h3v13h-3z"/></svg><a class=brand href="./">Think Tank India</a><div class="portfolioNav"><a class=superLink href="./#super20">Super 20</a><a class=superLink href="./#winner"><span aria-hidden="true">🏆</span> Winner Portfolio</a><a class=superLink href="./#dhanwantari">Dhanwantari</a></div><button class=info title="Scoring guide" aria-label="Scoring guide" onclick="$('guide').showModal()">i</button></nav></header>
+<main>
+<section hidden id=rankingPage>
+<div class="line space hero"><h1>Research simplified. <span>Start with a sector.</span></h1>
+<div class="companyFilters"><input type=search id=lookup aria-label="Search all companies" placeholder="Search company or symbol" autocomplete=off maxlength=80><label id=capLabel>Market cap <select id=capFilter><option value="">All</option><option value="Small">Small Cap</option><option value="Mid">Mid Cap</option><option value="Large">Large Cap</option></select></label></div></div>
+<div id=sectorTabs aria-label="Sectors"></div>
+<div class="line space"><h2 id=pageTitle></h2><div id=modes></div></div><div id=selection></div>
+<small id=rankStatus role=status></small>
+<div id=cards></div></section>
+<section id=companyPage hidden>
+<a id=back href="./">← All sectors</a>
+<p id=message role=status></p>
+<div id=heading></div><div id=tiles class=grid></div><div id=nseHistoryLink hidden><a href="/NSE_Financial_Dashboard.html" target="_blank" rel="noopener noreferrer">View NSE’s 10-year financial dashboard · FY2017–FY2026 ↗</a></div><section id=panel class=card tabindex="-1"></section><div id=decision></div><div id=case></div><div id=record></div>
+</section><footer class=muted>Research only · Not SEBI registered · Experimental scores · No guarantee of future returns</footer></main>
+<dialog id=guide><div class="line space"><h2>Scoring guide</h2><button onclick="$('guide').close()">Close</button></div>
+<p><b>Business Rank /610</b> · Companies are ranked across the selected sector by sector, fundamentals, technicals and promoter holding. Select a score heading to sort the whole sector. Darker blue indicates a higher rank. A dash means no score is available.</p>
+<p><b>MACHINE /10</b> · Business quality across seven dimensions.</p>
+<p><b>Four Cylinder /10</b> · Sales growth, operating leverage, margin expansion and debt reduction.</p>
+<p><b>Spark Plugs</b> · Live means a measured material benefit. Adverse means material harm. Watch means a reported development awaits measurable results. Neutral means no current trigger, insufficient evidence or not applicable. Open the assessment date to see Neutral entries.</p>
+<p><b>Technical Analysis</b> · Stage and weeks come only from Shaktimaan’s top-right Current Stage and Duration on the weekly chart. S1 Basing · S2 Advancing · S3 Distribution · S4 Declining. The long-term trend uses the 5–10 year price direction. View Chart opens your TradingView layout.</p>
+<p><b>Market cap</b> · SEBI categories by full market capitalisation rank. Large 1–100, Mid 101–250, Small 251 onward. <a style="padding:0;border:0;text-decoration:underline" href="https://boxwealth.in/resources/amfi-market-cap-classification" target="_blank" rel="noopener">AMFI classification · June 2026 ↗</a></p></dialog>
+<!--scripts--></html>

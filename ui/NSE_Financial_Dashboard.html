@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSE Financial Dashboard</title>
+<style>
+:root{color-scheme:light;--ink:#172e38;--muted:#4d656c;--line:#dce8e8;--green:#087460;--paper:#fff;--bg:#f2f7f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:#14373b;color:white;padding:36px max(20px,calc((100vw - 1120px)/2)) 66px}header p{margin:0;color:#c4e9df}h1{font-size:clamp(28px,5vw,46px);line-height:1.1;margin:6px 0 12px}h2{margin:0;font-size:21px}main{max-width:1160px;margin:-33px auto 36px;padding:0 20px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}.card,section,details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:17px}.card strong{display:block;font-size:26px;letter-spacing:-.04em}.small,small{color:var(--muted)}section,details{margin-top:16px}.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.controls{display:flex;flex-wrap:wrap;gap:8px}select,button{font:inherit;border:1px solid #aac6c3;border-radius:8px;background:#fff;padding:7px 10px;color:var(--ink)}button{cursor:pointer;color:var(--green);font-weight:650}
+.chart-wrap,.table-wrap{overflow:auto}.chart{display:grid;grid-template-columns:repeat(var(--count),minmax(53px,1fr));gap:5px;min-width:calc(var(--count) * 58px);align-items:end}.bar-item{text-align:center;font-size:11px}.plot{height:155px;position:relative;background:repeating-linear-gradient(to top,#edf3f2 0 1px,transparent 1px 25%);border-bottom:1px solid var(--line)}.bar{position:absolute;left:22%;width:56%;background:var(--green);border-radius:4px 4px 0 0}.bar.negative{background:#a74740}.bar-item strong{display:block;font-variant-numeric:tabular-nums}.bar-item small{white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 11px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:white}thead th{background:#e9f3f0}tbody tr:hover td,tbody tr:hover th{background:#f0f8f5}summary{cursor:pointer;font-weight:700}li{margin:6px 0}a{color:var(--green)}footer{margin-top:15px;overflow-wrap:anywhere}
+</style>
+<header><p>NSE · Financial dashboard</p><h1>National Stock Exchange of India</h1><p>Consolidated financials · FY2017–FY2026 · Quarterly through September 2026</p></header>
+<main>
+<div id="cards" class="cards"></div>
+<section aria-labelledby="trend-title">
+<div class="toolbar"><h2 id="trend-title">Financial trends</h2><div class="controls">
+<label>Period <select id="frequency"><option value="Annual income">Annual</option><option value="Quarterly results">Quarterly</option></select></label>
+<label>Metric <select id="metric"><option>Revenue</option><option>Net profit (PAT)</option><option>Operating margin</option></select></label>
+</div></div>
+<p id="chart-unit" class="small"></p><div class="chart-wrap"><div id="chart" class="chart"></div></div>
+</section>
+<section aria-labelledby="table-title">
+<div class="toolbar"><h2 id="table-title">Financial statements</h2><div class="controls"><label>Statement <select id="statement"></select></label><button id="download" type="button">Download CSV</button></div></div>
+<p class="small">₹ crore unless indicated. An em dash marks an unavailable value. Scroll across to explore all periods.</p>
+<div class="table-wrap" tabindex="0" aria-label="Scrollable financial statement"><table id="financials"></table></div>
+<p id="table-note" class="small"></p>
+</section>
+<details><summary>Sources and calculation notes</summary>
+<p>TTM sums the four quarters through September 2026. FY2017 to FY2026 gives nine annual growth intervals. Quarterly operating margin follows the workbook’s expense definition and may differ from the annual basis.</p>
+<ul id="sources"></ul></details>
+<footer class="small">Source workbook · NSE_10Year_Quarterly_Updated.xlsx · Snapshot</footer>
+</main>
+<script type="application/json" id="data">{"tables": {"Annual income": {"periods": ["FY2017", "FY2018", "FY2019", "FY2020", "FY2021", "FY2022", "FY2023", "FY2024", "FY2025", "FY2026"], "rows": [{"label": "Revenue", "unit": "₹ crore", "values": [2104.26, 2609.14, 2997.42, 3507.93, 5624.82, 8313.13, 11856.23, 14780.01, 17140.68, 16601.31]}, {"label": "Net profit (PAT)", "unit": "₹ crore", "values": [1218.8200000000002, 1461.4699999999998, 1708.04, 1884.7799999999995, 3573.419999999999, 5198.29, 7355.989999999999, 8305.740000000002, 12187.69, 10302.070000000003]}, {"label": "Operating margin", "unit": "%", "values": [0.5725100510393203, 0.6810175000191634, 0.6419887770148994, 0.6302919385506552, 0.7373213720616837, 0.794558728180601, 0.7952460436411911, 0.6680245818507565, 0.7392402168408722, 0.6785398260739665]}, {"label": "Operating Profit", "unit": "₹ crore", "values": [1204.7100000000003, 1776.87, 1924.31, 2211.02, 4147.299999999999, 6605.2699999999995, 9428.619999999999, 9873.41, 12671.08, 11264.650000000001]}, {"label": "Other Income", "unit": "₹ crore", "values": [688.0699999999998, 545.7600000000001, 793.9200000000001, 502.16, 550.3000000000005, 601.81, 851.13, 1649.68, 3956.42, 3417.28]}, {"label": "Interest", "unit": "₹ crore", "values": [0, 0, 0, -7.15, -6.62, 0, 0, 0, -24.19, -40.3]}, {"label": "Depreciation", "unit": "₹ crore", "values": [-118.14, -125.59, -142.02, -180.78, -226.01, -310.45, -384.06, -439.55, -546.59, -623.51]}, {"label": "Profit before tax (PBT)", "unit": "₹ crore", "values": [1774.64, 2197.04, 2576.21, 2525.2499999999995, 4464.969999999999, 6896.63, 9895.689999999999, 11083.54, 16056.720000000001, 14018.120000000003]}, {"label": "Tax", "unit": "₹ crore", "values": [-555.82, -735.57, -868.17, -640.47, -891.55, -1698.34, -2539.7, -2777.8, -3869.03, -3716.05]}]}, "Quarterly results": {"periods": ["Jun 22", "Sep 22", "Dec 22", "Mar 23", "Jun 23", "Sep 23", "Dec 23", "Mar 24", "Jun 24", "Sep 24", "Dec 24", "Mar 25", "Jun 25", "Sep 25", "Dec 25", "Mar 26", "Jun 26", "Sep 26"], "rows": [{"label": "Revenue", "unit": "₹ crore", "values": [2809.88, 3157.53, 2824.29, 3453.19, 2987.11, 3651.78, 3516.56, 4624.56, 4509.700000000001, 4510.16, 4349.41, 3771.41, 4032.24, 3676.8, 3924.68, 4967.59, 4560.41, 4066.8]}, {"label": "Net profit (PAT)", "unit": "₹ crore", "values": [1689.08, 1773.94, 1826.09, 2066.88, 1843.96, 1998.61, 1975.34, 2487.84, 2566.7199999999993, 3137.28, 3833.58, 2650.11, 2923.85, 2098.47, 2408.75, 2870.99, 3120.08, 2577.62]}, {"label": "Operating margin", "unit": "%", "values": [0.7659366236280553, 0.7725152255085462, 0.7878227802385732, 0.7997272087548035, 0.7725828643739266, 0.7938430025905174, 0.8009759537730055, 0.7806450775857595, 0.8189303057853073, 0.6468728382141654, 0.7970437369666231, 0.7433957061152195, 0.7761789972819078, 0.4037315056570931, 0.7588363892088017, 0.7312499622553391, 0.7786427097563596, 0.7571874692633029]}, {"label": "Operating profit", "unit": "₹ crore", "values": [2152.19, 2439.2400000000002, 2225.04, 2761.61, 2307.79, 2898.94, 2816.68, 3610.1400000000003, 3693.130000000001, 2917.5, 3466.67, 2803.65, 3129.74, 1484.44, 2978.1899999999996, 3632.55, 3550.93, 3079.3300000000004]}, {"label": "Depreciation", "unit": "₹ crore", "values": [98.98, 105.35, 93.71, 101.84, 103.45, 106.61, 113.17, 116.32, 126.07, 136.97, 132.44, 151.08, 150.14000000000001, 161.33, 160.82, 151.22, 162.55, 173.88]}, {"label": "Continuing PBT", "unit": "₹ crore", "values": [2181.44, 2566.84, 2428.67, 2792.8, 2523.33, 2629.03, 2634.76, 3397.17, 3444.8899999999994, 3749.84, 4914.67, 3365.38, 3775.99, 3038, 3185.97, 3895.62, 4169.48, 3424.52]}, {"label": "PAT YoY", "unit": "%", "values": [null, null, null, null, 0.09169488715750584, 0.12665028129474498, 0.08173200663713187, 0.20366929865304217, 0.39196078006030466, 0.5697309630192986, 0.9407190660848259, 0.06522525564344983, 0.13913866724847312, -0.33111803855569166, -0.3716708663964232, 0.08334748368935618, 0.06711356601740848, 0.22833302358384922]}, {"label": "Source / basis", "unit": "text", "values": ["FY23 Q2 comparative", "FY23 Q2", "FY23 Q4 comparative", "FY23 Q4", "FY24 Q1", "FY24 Q3 comparative", "FY25 Q3 comparative", "FY24 Q4", "FY25 Q3 nine months less Q2/Q3", "FY25 Q3 comparative", "FY25 Q3", "FY26 Q4 comparative", "FY27 Q2 half-year less Q2; FY26 Q3 nine months less Q2/Q3", "FY26 Q3 comparative", "FY26 Q3", "FY26 Q4", "FY27 Q2 comparative", "FY27 Q2"]}]}, "Balance sheet": {"periods": ["FY2017", "FY2018", "FY2019", "FY2020", "FY2021", "FY2022", "FY2023", "FY2024", "FY2025", "FY2026"], "rows": [{"label": "Equity Share Capital", "unit": "₹ crore", "values": [49.5, 49.5, 49.5, 49.5, 49.5, 49.5, 49.5, 49.5, 247.5, 247.5]}, {"label": "Reserves", "unit": "₹ crore", "values": [7160.13, 7300.06, 7737.39, 8571.76, 11586.43, 15360.93, 20428.98, 23924.91, 30105.83, 31866.04]}, {"label": "Borrowings", "unit": "₹ crore", "values": [0, 0, 0, 68.97, 70.83, 114.68, 136.32, 124.63, 506.21, 412.39]}, {"label": "Other Liabilities", "unit": "₹ crore", "values": [12284.68, 10876.509999999998, 12191.490000000002, 15480.100000000002, 17498.879999999997, 20061.47, 15938.22, 41359.68, 38606.53, 55393.1]}, {"label": "Total Liabilities", "unit": "₹ crore", "values": [19494.31, 18226.07, 19978.38, 24170.33, 29205.64, 35586.58, 36553.02, 65458.72, 69466.07, 87919.03]}, {"label": "Fixed Assets (Net Block)", "unit": "₹ crore", "values": [597.48, 653, 762.33, 856.41, 1308.14, 1630.35, 1399.53, 1442.07, 1906.08, 1864.2]}, {"label": "Capital Work in Progress (CWIP)", "unit": "₹ crore", "values": [113.88, 65.41, 99.35, 114.36, 46.75, 157.7, 98.49, 82.06, 50.72, 223.17]}, {"label": "Investments", "unit": "₹ crore", "values": [6584.65, 7022.07, 6912.04, 6521.09, 9829.14, 13420.97, 17954.74, 25284.91, 30982.19, 29342.28]}, {"label": "Other Assets", "unit": "₹ crore", "values": [12198.300000000003, 10485.59, 12204.66, 16678.47, 18021.61, 20377.56, 17100.26, 38649.68, 36527.08, 56489.38]}, {"label": "Total Assets", "unit": "₹ crore", "values": [19494.31, 18226.07, 19978.38, 24170.33, 29205.64, 35586.58, 36553.020000000004, 65458.72, 69466.07, 87919.03]}, {"label": "Cash & Bank", "unit": "₹ crore", "values": [10101.63, 8345.08, 9540.68, 12538.39, 13457.55, 16322.74, 11583.18, 29111.04, 27514.21, 47244.86]}, {"label": "Capital Employed", "unit": "₹ crore", "values": [7209.63, 7349.56, 7786.89, 8690.23, 11706.76, 15525.11, 20614.8, 24099.04, 30859.54, 32525.93]}, {"label": "Total Equity", "unit": "₹ crore", "values": [7209.63, 7349.56, 7786.89, 8621.26, 11635.93, 15410.43, 20478.48, 23974.41, 30353.33, 32113.54]}]}, "Cash flow": {"periods": ["FY2017", "FY2018", "FY2019", "FY2020", "FY2021", "FY2022", "FY2023", "FY2024", "FY2025", "FY2026"], "rows": [{"label": "Cash from Operating Activity (CFO)", "unit": "₹ crore", "values": [5766.5, -801.13, 1687.98, 3627.63, 2904.26, 5831.69, 1734.48, 29744.3, 4091.49, 23836.18]}, {"label": "Cash from Investing Activity (CFI)", "unit": "₹ crore", "values": [99.46, 264.38, -401.81, 178.06, -2402.33, -4185.27, -3217.04, -8336.31, -5430.98, -38.08]}, {"label": "Cash from Financing Activity (CFF)", "unit": "₹ crore", "values": [-825.96, -1146.86, -1014.47, -1083.63, -570.76, -1258.31, -2099.98, -3993.69, -4599.75, -8808.85]}, {"label": "Net Cash Flow (CFO + CFI + CFF)", "unit": "₹ crore", "values": [5040, -1683.61, 271.70000000000005, 2722.06, -68.8299999999997, 388.1099999999992, -3582.54, 17414.3, -5939.24, 14989.249999999998]}, {"label": "Cash & Equivalent at the end of year", "unit": "₹ crore", "values": [10101.63, 8345.08, 9540.68, 12538.39, 13457.55, 16322.74, 11583.18, 29111.04, 27514.21, 47244.86]}, {"label": "CAPEX", "unit": "₹ crore", "values": [null, 132.64, 285.2900000000001, 289.86999999999995, 610.1300000000001, 743.6099999999998, 94.03000000000009, 465.65999999999997, 979.26, 754.0800000000002]}, {"label": "Free Cash Flows (FCF)", "unit": "₹ crore", "values": [null, -933.77, 1402.69, 3337.76, 2294.13, 5088.08, 1640.4499999999998, 29278.64, 3112.2299999999996, 23082.1]}, {"label": "Capex / CFO", "unit": "%", "values": [null, -0.16556613783031465, 0.1690126660268487, 0.07990616463090225, 0.21008105334921806, 0.12751192193000654, 0.05421221345878885, 0.01565543650380073, 0.2393406802900655, 0.031635941665149374]}]}, "Ratios": {"periods": ["FY2017", "FY2018", "FY2019", "FY2020", "FY2021", "FY2022", "FY2023", "FY2024", "FY2025", "FY2026"], "rows": [{"label": "Operating margin", "unit": "%", "values": [0.5725100510393203, 0.6810175000191634, 0.6419887770148994, 0.6302919385506552, 0.7373213720616837, 0.794558728180601, 0.7952460436411911, 0.6680245818507565, 0.7392402168408722, 0.6785398260739665]}, {"label": "Net profit margin", "unit": "%", "values": [0.5792154961839316, 0.560134757046383, 0.5698367262512427, 0.5372912230289657, 0.6352949961065419, 0.6253108035120346, 0.6204324646198665, 0.5619576712059059, 0.7110388852717628, 0.6205576547874838]}, {"label": "Debt / equity", "unit": "x", "values": [0, 0, 0, 0.007999990720613925, 0.006087179967565979, 0.007441713177374025, 0.006656744055222848, 0.005198459524134275, 0.016677247603475467, 0.012841623813506701]}, {"label": "Return on average equity", "unit": "%", "values": [null, 0.20076254242165942, 0.22568567927089903, 0.22973705140433254, 0.3528051027807903, 0.384398492070652, 0.4099310901334144, 0.373687290072704, 0.4486728142933978, 0.3298410821608319]}, {"label": "Return on average capital employed", "unit": "%", "values": [null, 0.3018079989340066, 0.3403981779082942, 0.30738381464721987, 0.43845587020437815, 0.5065116718021935, 0.5476322436884872, 0.4957543346757962, 0.5852010732446145, 0.44358494147002464]}]}}, "sources": [["FY2017–18", "https://drive.google.com/file/d/1woAnLnQKm2SfAK4oQMAo16NhhjMHbu4K/view", "Consolidated statements; FY17 comparative."], ["FY2019–20", "https://drive.google.com/file/d/16c4i90-WCED-FG34RrG8huZDbS3ZYMbt/view", "FY19 restated comparative; FY20 consolidated."], ["FY2020–21", "https://drive.google.com/file/d/1nTTNNGHWnN3GLzs66O4ToBFo_YWXJDNB/view", "FY21 consolidated."], ["FY2022–26", "", "Original NSE.xlsx · Existing inputs retained unchanged."], ["Mapping", "", "INR crore · Historical other expenses grouped; other income is balancing net non-operating income including associates and exceptional items."], ["Mapping", "", "Balance sheet · Net block includes goodwill, PPE, ROU and intangible assets; CWIP includes intangible development; other assets/liabilities are residuals."], ["Missing", "", "Dividend amount / expense breakdown · Not independently mapped; blank. Historical ratios using these fields may be incomplete."], ["Scope", "", "FY2017–FY2026 · Ten observations, nine CAGR intervals; FY2016 base needed for 10-year CAGR. Quarterly data unchanged."], ["Cash", "", "Cash and bank · Current cash equivalents plus other current bank balances; clearing member funds included."], ["Shares", "", "Adjusted equity shares · 49.5 crore historical shares adjusted for 4:1 bonus to 247.5 crore."], ["Quarterly History", "", "* Operating expense excludes depreciation and separately reported SGF/exceptional items; finance costs not separately disclosed in these result tables."], ["Quarterly History", "", "Dashboard: PBT proxy = total PAT + continuing tax; other income is a balancing residual including associates, exceptional/discontinued items and SGF. Interest zero is a template placeholder, not verified zero."], ["Quarterly History", "", "FY23 Q1/Q2 originally reported including businesses later discontinued; comparability differs. All figures INR crore."]], "notes": {"Quarterly results": "Operating expenses exclude depreciation and separately reported settlement guarantee fund and exceptional items. Quarterly finance costs are unavailable in these result tables. Some quarters are derived or use comparatives.", "Balance sheet": "Cash and bank includes clearing-member funds.", "Ratios": "Return ratios use the workbook’s average-capital definitions. Check the source notes for historical coverage."}, "ttm": {"revenue": 17519.48, "pat": 10977.439999999999}}</script>
+<script>
+const {tables,sources,notes,ttm}=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+const format=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const whole=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+const pct=x=>format.format(x*100)+'%';
+const amount=x=>'₹'+format.format(x)+' cr';
+function add(parent,tag,value,cls){
+  const child=document.createElement(tag);
+  if(value!==undefined) child.textContent=value;
+  if(cls) child.className=cls;
+  parent.append(child);
+  return child;
+}
+const annual=tables['Annual income'].rows;
+const quarter=tables['Quarterly results'].rows;
+const fySales=annual[0].values;
+for(const [label,value,period] of [
+  ['Annual revenue',amount(fySales.at(-1)),'FY2026'],
+  ['Annual net profit',amount(annual[1].values.at(-1)),'FY2026'],
+  ['TTM revenue',amount(ttm.revenue),'Through September 2026'],
+  ['Latest quarter net profit',amount(quarter[1].values.at(-1)),'September 2026']
+]){
+  const card=add($('cards'),'div',undefined,'card');
+  add(card,'span',label); add(card,'strong',value); add(card,'small',period);
+}
+function renderChart(){
+  const {periods,rows}=tables[$('frequency').value];
+  const {label,unit,values}=rows[$('metric').selectedIndex];
+  $('chart-unit').textContent=label+' · '+unit;
+  const chart=$('chart');
+  chart.replaceChildren();
+  chart.style.setProperty('--count',periods.length);
+  const numbers=values.filter(v=>v!==null);
+  const min=Math.min(0,...numbers), max=Math.max(0,...numbers), span=max-min||1;
+  periods.forEach((period,i)=>{
+    const value=values[i];
+    const item=add(chart,'div',undefined,'bar-item');
+    const shown=value===null?'—':(unit==='%'?pct(value):whole.format(value));
+    add(item,'strong',shown);
+    const plot=add(item,'div',undefined,'plot');
+    plot.title=period+' · '+(value===null?'Unavailable':unit==='%'?pct(value):amount(value));
+    if(value!==null){
+      const bar=add(plot,'div',undefined,value<0?'bar negative':'bar');
+      bar.style.bottom=(Math.min(value,0)-min)/span*100+'%';
+      bar.style.height=Math.abs(value)/span*100+'%';
+    }
+    add(item,'small',period);
+  });
+}
+for(const name of Object.keys(tables)) add($('statement'),'option',name);
+function renderTable(){
+  const name=$('statement').value;
+  const {periods,rows}=tables[name];
+  const table=$('financials');
+  table.replaceChildren();
+  const heading=table.createTHead().insertRow();
+  for(const period of ['Metric',...periods]) add(heading,'th',period).scope='col';
+  const body=table.createTBody();
+  for(const {label,unit,values} of rows){
+    const row=body.insertRow();
+    add(row,'th',label).scope='row';
+    for(const value of values){
+      add(row,'td',value===null?'—':typeof value==='string'?value:unit==='%'?pct(value):format.format(value));
+    }
+  }
+  $('table-note').textContent=notes[name]||'';
+}
+for(const [label,url,note] of sources){
+  const item=add($('sources'),'li');
+  if(url.startsWith('https://')){
+    const link=add(item,'a',label);
+    link.href=url; link.target='_blank'; link.rel='noopener noreferrer';
+  }else add(item,'strong',label);
+  item.append(' · '+note);
+}
+$('frequency').addEventListener('change',renderChart);
+$('metric').addEventListener('change',renderChart);
+$('statement').addEventListener('change',renderTable);
+$('download').addEventListener('click',()=>{
+  const name=$('statement').value;
+  const {periods,rows}=tables[name];
+  const records=[['Metric','Unit',...periods],...rows.map(({label,unit,values})=>[
+    label,unit,...values.map(value=>unit==='%'&&value!==null?Number((value*100).toFixed(8)):value)
+  ])];
+  const csv=records.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
+  const href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=href;
+  link.download='NSE-'+name.toLowerCase().replaceAll(' ','-')+'.csv';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+});
+renderChart();
+renderTable();
+</script>
+</html>
