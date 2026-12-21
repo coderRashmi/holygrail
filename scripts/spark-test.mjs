@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import site from '../worker/index.js'
 const records=new Map()
-const env={BUCKET:{get:k=>records.has(k)?Response.json(records.get(k)):null,put:(k,s)=>records.set(k,JSON.parse(s)),list:async({prefix})=>({objects:[...records.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key,uploaded:new Date()}))})}}
+const env={BUCKET:{get:k=>records.has(k)?Response.json(records.get(k)):null,put:(k,s)=>records.set(k,JSON.parse(s)),list:async({prefix})=>({objects:[...records.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key,uploaded:new Date('2027-01-15T12:00:00Z')}))})}}
 const request=(path,opts={})=>site.fetch(new Request('https://test'+path,{headers:{'oai-authenticated-user-id':'u'},...opts}),env)
 const call=async(name,company,report)=> (await (await request('/mcp',{method:'POST',body:JSON.stringify({id:1,method:'tools/call',params:{name,arguments:{company,report:JSON.stringify(report)}}})})).json()).result
 const guide=(await call('assessment_guide','EXAMPLE')).content[0].text
