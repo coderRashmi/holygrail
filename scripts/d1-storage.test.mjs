@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {importBatch} from '../src/hosting/migration/import.mjs'
 import {createD1ObjectStore} from '../src/server/storage/d1-object-store.mjs'
 import {createExternalWorker} from '../src/hosting/cloudflare.mjs'
 import app from '../worker/index.js'
@@ -19,6 +20,7 @@ function fixture(){
   all:async()=>{queries++;return {success:true,results:sql.prepare(text).all(...values)}},
   run:async()=>{queries++;const r=sql.prepare(text).run(...values);return {success:true,meta:{changes:r.changes}}}
  }}}}}
+ db.batch=async statements=>{sql.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}
  return {db,store:createD1ObjectStore(db),count:()=>queries,close:()=>sql.close()}
 }
 test('D1 object store preserves JSON, metadata, dates, conditional revisions and list scope',async()=>{
@@ -188,5 +190,36 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert.equal(ranked.length,53)
   assert.equal(new Set(ranked.map(r=>r.ticker)).size,53)
   assert(f.count()-begin<50, 'D1 query count exceeded free Worker limit: '+(f.count()-begin))
+ }finally{f.close()}
+})
+
+test('migration preserves exact content and historical upload date, rejects altered or out-of-scope records, and permits safe retries',async()=>{
+ const f=fixture(),metadata={id:'EXAMPLE'},uploaded='2026-12-20T00:00:00.000Z'
+ const record=(key,body)=>({key,body,metadata,uploaded,sha256:createHash('sha256').update(JSON.stringify([key,body,metadata,uploaded])).digest('hex')})
+ try{
+  const example=record('owner/EXAMPLE.json','{"score":9}')
+  assert.deepEqual(await importBatch(f.db,'check',[example]),{matched:0,missing:1})
+  assert.equal(await f.store.get(example.key),null)
+  assert.deepEqual(await importBatch(f.db,'write',[example]),{matched:1,missing:0})
+  assert.deepEqual(await importBatch(f.db,'write',[example]),{matched:1,missing:0})
+  assert.deepEqual(await importBatch(f.db,'verify',[example]),{matched:1,missing:0})
+  assert.equal(await (await f.store.get(example.key)).text(),example.body)
+  assert.equal((await f.store.get(example.key)).uploaded.toISOString(),uploaded)
+  assert.deepEqual((await f.store.get(example.key)).customMetadata,metadata)
+  await assert.rejects(()=>importBatch(f.db,'write',[record('owner/EXAMPLE.json','{"score":0}'),record('owner/NEW.json','{}')]),/differs/)
+  assert.equal(await f.store.get('owner/NEW.json'),null)
+  await assert.rejects(()=>importBatch(f.db,'write',[{...example,body:'{}'}]),/Checksum/)
+  await assert.rejects(()=>importBatch(f.db,'write',[record('other/SECRET.json','{}')]),/Invalid record/)
+  const history=record('review-history/owner/EXAMPLE/2026-12-20-INITIAL.json','{}')
+  const selection=record('research-selection/owner/Q2FY27.json',JSON.stringify({universe:Array.from({length:53},(_,i)=>'T'+i),winners:['T0']}))
+  await importBatch(f.db,'write',[history,selection])
+  assert.equal((await f.store.get(history.key)).uploaded.toISOString(),uploaded)
+  assert.equal((await (await f.store.get(selection.key)).json()).universe.length,53)
+  const worker=createExternalWorker(app,provider()),env=envFor(f.db)
+  assert.equal((await worker.fetch(new Request(origin+'/migration/import'),env)).status,401)
+  const session=await signIn(worker,env)
+  assert.equal((await worker.fetch(new Request(origin+'/migration/import',{headers:{cookie:session}}),env)).status,200)
+  const checked=await worker.fetch(new Request(origin+'/migration/import/batch',{method:'POST',headers:{cookie:session,origin,'content-type':'application/json'},body:JSON.stringify({mode:'verify',records:[example]})}),env)
+  assert.deepEqual(await checked.json(),{matched:1,missing:0})
  }finally{f.close()}
 })
