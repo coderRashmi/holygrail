@@ -51,11 +51,11 @@ load.onclick=()=>run(async()=>{
  if(!lock.universe.includes(key))throw Error('Outside selection')
  const data=await report(key)
  const row=await dimension(data.ticker)
- if(!same(row.before,data.machine[1])||!lock.universe.includes(row.ticker))throw Error('Check company identity or row')
+ if(!same(row.before,data.machine[1])||row.ticker.toUpperCase().replace(/[^A-Z0-9]/g,'')!==key)throw Error('Check company identity or row')
  el('prior').textContent=JSON.stringify({company:data.company,...row,weekly:data.weekly})
  el('facts').textContent=JSON.stringify({business:data.business,cylinders:data.cylinders,plugs:data.plugs,note:data.note})
  current={key,data,row}
- statusLine.textContent='Loaded '+row.ticker+' · MACHINE '+row.machineScore+'/10'
+ statusLine.textContent='Loaded '+key+' · MACHINE '+row.machineScore+'/10'
 })
 save.onclick=()=>run(async()=>{
  const {key,data,row}=current
@@ -69,7 +69,7 @@ save.onclick=()=>run(async()=>{
  if(!same(expected,await report(key))||!same(after.before,expected.machine[1])||!same(lock,await selection())||result.machineScore!==after.machineScore)throw Error('Readback mismatch. Stop and reconcile')
  clear()
  el('audit').textContent+=JSON.stringify({ticker:row.ticker,before:row.before,after:after.before,oldTotal:row.machineScore,newTotal:after.machineScore})+'\\n'
- statusLine.textContent='Verified '+row.ticker+' · MACHINE '+after.machineScore+'/10 · other fields and selection unchanged'
+ statusLine.textContent='Verified '+key+' · MACHINE '+after.machineScore+'/10 · other fields and selection unchanged'
 })
 run(async()=>{
  const saved=await selection()
