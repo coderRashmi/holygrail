@@ -4,7 +4,7 @@ This is a separate, owner-only test deployment. The original ChatGPT Site and it
 
 ## Architecture
 
-The staging entrypoint (`src/hosting/cloudflare.mjs`) validates the platform-provided Access context, exact expected audience, owner email, host and same-origin POST requests. Incoming managed-Site identity headers are ignored and a server-selected owner namespace is supplied instead. Missing Access configuration fails closed. The existing managed Site entrypoint remains unchanged.
+The staging entrypoint (`src/hosting/cloudflare.mjs`) uses a dedicated GitHub OAuth app with PKCE (S256), signed short-lived state, and an allowlist of one numeric GitHub user ID. It validates the exact staging host and same-origin POST requests. Incoming managed-Site identity headers are ignored and a server-selected owner namespace is supplied instead. Missing OAuth configuration fails closed. Session cookies are Secure, HttpOnly and SameSite=Lax, expire after eight hours, and point to server-side D1 session records. Session identifiers are signed and stored only as hashes in D1; logout revokes them. No GitHub access or refresh tokens are persisted. The existing managed Site entrypoint remains unchanged.
 
 The D1 adapter implements the existing JSON-document storage interface, including metadata, ETags, conditional writes, key-prefix pagination and bulk reads. One SQL table preserves the original report formats and revision keys. No domain weights or selection rules are changed. Native normalized tables can be introduced later if needed, rather than rewriting the report schema during hosting migration. Conditional single-row writes are atomic. Existing multi-alias operations still use sequential writes and are not cross-object transactions; a full reconciliation is required after interrupted multi-record writes.
 
@@ -14,9 +14,29 @@ D1 Free enforces its account storage/read/write limits. The expected database ma
 
 1. Confirm the existing D1 database `freedombits-staging` (its ID is recorded in `wrangler.staging.jsonc`). IDs are identifiers, not credentials.
 2. Create a second Worker named `freedombits-staging` using the Hello World placeholder. Do not replace the `freedombits` production placeholder.
-3. Enable Cloudflare Zero Trust / Access on its free plan if necessary. Under Workers & Pages → Access (or the staging Worker's Access tab), protect both the staging deployment URL and any preview URL. Only allow the owner's verified email address. Do not use a bypass or public policy.
-4. Find the Access application Audience (AUD) tag in Zero Trust → Access controls → Applications → edit application → Additional settings. In the staging Worker's Settings → Variables and Secrets, set `ACCESS_AUD` and `OWNER_EMAIL` (owner's allowed email). These must be set in the dashboard; no values in Git. The configured staging URL is `https://freedombits-staging.dhanvantari.workers.dev`. Missing or mismatched values deny access.
-5. The D1 schema migration is `migrations/0001_object_store.sql`. Apply it only to the staging DB using the D1 console (copy approved SQL file) or Wrangler. No live R2 objects are imported by this schema-only migration.
+3. Do not activate Cloudflare Zero Trust or register a payment card. In the staging Worker's Domains settings keep the staging URL enabled and disable Preview URLs. The application itself denies unauthenticated data access; the placeholder is not a deployed private app.
+4. Register a **new dedicated OAuth App**, not a GitHub App, at https://github.com/settings/applications/new:
+   - Application name: FreedomBits Staging
+   - Homepage URL: https://freedombits-staging.dhanvantari.workers.dev
+   - Authorization callback URL: https://freedombits-staging.dhanvantari.workers.dev/auth/callback
+   - Leave Device Flow disabled. Do not request any repo, email or write permissions. The login app is separate from Cloudflare's GitHub build integration.
+5. Generate a client secret on that GitHub OAuth App settings page. In the **staging Worker only**, Settings → Variables and Secrets, configure:
+
+   | Name | Type | Value |
+   | --- | --- | --- |
+   | GITHUB_CLIENT_ID | Text | OAuth App Client ID |
+   | GITHUB_CLIENT_SECRET | Secret | OAuth App Client Secret |
+   | OWNER_GITHUB_ID | Text | Verified numeric GitHub account ID (not username) |
+   | SESSION_SECRET | Secret | Random 32 bytes encoded as unpadded base64url (43 characters) |
+
+   Keep the GitHub client secret and session secret out of chat, Git, and logs. Generate the session secret locally with Node.js (no internet needed):
+
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+   Copy the output directly into the Cloudflare secret field. If the browser setup doesn't permit configuring variables ahead of deploy, deploy the fail-closed code and configure variables before testing. Preserve dashboard variables/secrets on subsequent deploys; check that the deploy configuration does not remove them. The checked-in STAGING_ORIGIN is the exact HTTPS staging site. Changing SESSION_SECRET invalidates all prior sessions; do not reuse production OAuth credentials or session secret.
+6. Apply both D1 migrations, `0001_object_store.sql` then `0002_auth_sessions.sql`, only to the staging database. The second creates only a session table and expiry index. No live R2 objects are imported.
 
 ## Connect GitHub only after the change is reviewed and approved
 
@@ -32,16 +52,16 @@ npx wrangler d1 migrations apply freedombits-staging --remote --config wrangler.
 npx wrangler deploy --config wrangler.staging.jsonc
 ```
 
-Only execute the last two commands after confirming the exact staging database, Worker and Access configuration. Never paste an API token into chat or Git. The normal managed Site build `npm run build` is separate and does not use this configuration. Do not set automatic production deployment from main yet.
+Only execute the last two commands after confirming the exact staging database, Worker and OAuth configuration. Never paste an API token into chat or Git. The normal managed Site build `npm run build` is separate and does not use this configuration. Do not set automatic production deployment from main yet.
 
 ## Staging verification gates
 
 - Direct anonymous traffic and forged managed Site identity headers cannot access reports or write data.
-- Sign in with the allowed owner email, verify stage panels and synthetic report writes; check SQL row counts and conditional update behavior.
+- Sign in with the allowed owner GitHub account, verify stage panels and synthetic report writes; check SQL row counts and conditional update behavior. Confirm a second GitHub account cannot enter; verify session expiry, cookie attributes, sign-out at /auth/logout (confirmation form), and revoked-session denial. Confirm preview URLs are disabled. The live OAuth flow requires the owner to authorize the dedicated app.
 - Load and rank a full synthetic 53-company data set and inspect D1/Worker free-plan resource metrics.
 - Confirm links target staging, not the original Site.
 - External MCP access still needs its own properly authorized integration; the staging Worker does not implement ChatGPT connector OAuth or accept external API credentials. Browser POSTs are same-origin only.
 - Export private R2 data through a separately authorized, owner-authenticated export mechanism. Verify counts, checksums, all report aliases, historical records, preferences, technical readings, selection lock, and the old-to-new owner namespace mapping. The original R2 storage remains primary until validated. Import to staging only; no actual assessment writes based on research are authorized by this step.
 - Keep production deployment and A reassessment separate, after explicit approval and successful comparison. A D1 free quota can make the app temporarily unavailable; keep backup/export and monitoring in place.
 
-Current local verification uses actual SQLite for SQL semantics plus simulated D1/Access bindings, not the user's live database. A real Cloudflare smoke test, schema application and data export/import remain pending.
+Current local verification uses actual SQLite for SQL semantics plus simulated D1 bindings and mocked GitHub OAuth responses, not the user's live database. A real Cloudflare smoke test, schema application and data export/import remain pending.

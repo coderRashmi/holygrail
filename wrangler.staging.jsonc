@@ -4,10 +4,12 @@
   "compatibility_date": "2026-12-22",
   "workers_dev": true,
   "preview_urls": false,
+  "keep_vars": true,
   "vars": {
     "STAGING_ORIGIN": "https://freedombits-staging.dhanvantari.workers.dev"
   },
-  // Configure ACCESS_AUD and OWNER_EMAIL on the staging Worker via dashboard.
+  // Configure GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, OWNER_GITHUB_ID and
+  // SESSION_SECRET on the staging Worker via dashboard.
   // Do not put credentials or owner identity in Git. No synthetic dev auth.
   "d1_databases": [
     {
