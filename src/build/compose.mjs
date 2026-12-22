@@ -22,7 +22,7 @@ const scan=Object.fromEntries(Object.entries(JSON.parse(read('research/nov26.jso
 const clientCode=logicCode+';\n'+join(clientBeforeShared)+'\n'+sharedCode+'\n'+join(client.slice(0,4))+'\nconst novSignals='+JSON.stringify(scan)+';\n'+join(client.slice(4))
 const page=read('src/ui/index.html').replace('</style>',read('src/ui/styles/dashboard.css')+'</style>').replace('<!--scripts-->',()=>'<script>'+clientCode+'</script>')
 const quarterRules=read('quarterly.md')+'\nUse a complete TTI-V1 assessment.'
-const dashboard='https://think-tank-india.airydecor256.chatgpt.site'
+const dashboard=process.env.TTI_DASHBOARD_URL||'https://think-tank-india.airydecor256.chatgpt.site'
 const worker=logicCode+';\n'+sharedCode+'\nconst dashboard='+JSON.stringify(dashboard)+',page='+JSON.stringify(page)+',guide='+JSON.stringify(guide)+';\nconst quarterRules='+JSON.stringify(quarterRules)+';\n'+join(serverEarly)+'\nconst nseHistory='+JSON.stringify(read('src/ui/pages/NSE_Financial_Dashboard.html'))+';\n'+join(server)
 const output=path.join(root,'worker/index.js')
 fs.mkdirSync(path.dirname(output),{recursive:true})

@@ -4,10 +4,17 @@ async function readActions(env,user){
  let cursor
  do{
   const pg=await env.BUCKET.list({prefix,cursor})
-  for(let i=0;i<pg.objects.length;i+=6)await Promise.all(pg.objects.slice(i,i+6).map(async o=>{
-   const rec=await (await env.BUCKET.get(o.key)).json()
-   out[rec.ticker]=sparkSummary(rec,rec.ticker)
-  }))
+  const width=env.BUCKET.getMany?20:6
+  for(let i=0;i<pg.objects.length;i+=width){
+   const group=pg.objects.slice(i,i+width)
+   const preloaded=env.BUCKET.getMany?await env.BUCKET.getMany(group.map(o=>o.key)):null
+   await Promise.all(group.map(async o=>{
+    const obj=preloaded?preloaded.get(o.key):await env.BUCKET.get(o.key)
+    if(!obj)return
+    const rec=await obj.json()
+    out[rec.ticker]=sparkSummary(rec,rec.ticker)
+   }))
+  }
   cursor=pg.truncated?pg.cursor:null
  }while(cursor)
  return out

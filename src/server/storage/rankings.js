@@ -6,9 +6,10 @@ async function saved(env,user,cursor){
  if(!o.key.startsWith(prefix)||!o.key.endsWith('.json'))return false
 
  return true})
+ const preloaded=env.BUCKET.getMany?await env.BUCKET.getMany(objects.map(o=>o.key)):null
  for(let i=0;i<objects.length;i+=5)await Promise.all(objects.slice(i,i+5).map(async o=>{
  try{
- const v=await (await env.BUCKET.get(o.key)).json()
+ const v=await (preloaded?preloaded.get(o.key):await env.BUCKET.get(o.key)).json()
  if(v.company&&!v.demo&&!excluded(v.ticker||v.research?.ticker)&&!excluded(v.company)){const key=o.key.slice(prefix.length,-5);list.push({...assignBucket(summary(v,key,+new Date(o.uploaded)||0),prefs.assignments),spark:sparkSummary(v,key),...(v.sparkSupplement?{complete:true,plugCoverage:100,referenceCounts:plugNames.map(s=>sparkSnapshot(v).rows.filter(x=>x.status===s).length)}:{})})}
  }catch{skipped++}
  }))

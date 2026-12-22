@@ -10,6 +10,7 @@
     "test:scoring": "node --test scripts/scoring.test.mjs",
     "test:contract": "node compose.mjs && node scripts/check.mjs",
     "test:sparks": "node compose.mjs && node scripts/spark-test.mjs",
-    "dev": "node compose.mjs && node scripts/preview.mjs"
+    "dev": "node compose.mjs && node scripts/preview.mjs",
+    "build:staging": "TTI_DASHBOARD_URL=https://freedombits-staging.dhanvantari.workers.dev node compose.mjs"
   }
 }

@@ -40,3 +40,7 @@ Non-bank full-save validation now lists debtReview in its permitted template; it
 ## Runtime and data
 
 The managed hosting configuration remains intact. The source contains tracked reference fixtures and research rules, not a backup of the private runtime R2 bucket. Preserve the original Site and do not deploy this branch automatically. A separate authorized data export/backup and staging validation are needed before migrating production hosting.
+
+## Independent Cloudflare D1 staging
+
+The external target has its own entrypoint and an isolated D1 adapter; existing managed-Site R2 behavior remains available. See [Cloudflare staging](CLOUDFLARE-STAGING.md) for the private deployment process, quotas, authentication boundary and migration gates. The D1 table preserves the existing JSON documents; normalized SQL projections are a later optional change.

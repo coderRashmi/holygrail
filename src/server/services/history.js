@@ -5,9 +5,10 @@ async function sparkHistory(env,user,q){
  let cursor
  do{
   const page=await env.BUCKET.list({prefix,cursor,limit:100})
+  const preloaded=env.BUCKET.getMany?await env.BUCKET.getMany(page.objects.map(o=>o.key)):null
   for(const o of page.objects){
    if(!o.key.startsWith(prefix))continue
-   const obj=await env.BUCKET.get(o.key)
+   const obj=preloaded?preloaded.get(o.key):await env.BUCKET.get(o.key)
    if(!obj)continue
    const v=await obj.json()
    if(v.exceptional){reviews.push(v);continue}

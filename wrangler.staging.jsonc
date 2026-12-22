@@ -1,0 +1,20 @@
+{
+  "name": "freedombits-staging",
+  "main": "src/hosting/cloudflare.mjs",
+  "compatibility_date": "2026-12-22",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "STAGING_ORIGIN": "https://freedombits-staging.dhanvantari.workers.dev"
+  },
+  // Configure ACCESS_AUD and OWNER_EMAIL on the staging Worker via dashboard.
+  // Do not put credentials or owner identity in Git. No synthetic dev auth.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "freedombits-staging",
+      "database_id": "a47bae09-a9c3-4167-baea-cc588aab0255",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
