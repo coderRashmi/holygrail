@@ -60,8 +60,27 @@ Only execute the last two commands after confirming the exact staging database, 
 - Sign in with the allowed owner GitHub account, verify stage panels and synthetic report writes; check SQL row counts and conditional update behavior. Confirm a second GitHub account cannot enter; verify session expiry, cookie attributes, sign-out at /auth/logout (confirmation form), and revoked-session denial. Confirm preview URLs are disabled. The live OAuth flow requires the owner to authorize the dedicated app.
 - Load and rank a full synthetic 53-company data set and inspect D1/Worker free-plan resource metrics.
 - Confirm links target staging, not the original Site.
-- External MCP access still needs its own properly authorized integration; the staging Worker does not implement ChatGPT connector OAuth or accept external API credentials. Browser POSTs are same-origin only.
+- The dedicated external MCP endpoint `/connector/mcp` uses its own bearer credential and a restricted five-tool interface. It does not accept browser sessions or managed-Site identity headers as credentials. Browser POSTs remain same-origin only. See the connection steps below.
 - Export private R2 data through a separately authorized, owner-authenticated export mechanism. Verify counts, checksums, all report aliases, historical records, preferences, technical readings, selection lock, and the old-to-new owner namespace mapping. The original R2 storage remains primary until validated. Import to staging only; no actual assessment writes based on research are authorized by this step.
 - Keep production deployment and A reassessment separate, after explicit approval and successful comparison. A D1 free quota can make the app temporarily unavailable; keep backup/export and monitoring in place.
 
 Current local verification uses actual SQLite for SQL semantics plus simulated D1 bindings and mocked GitHub OAuth responses, not the user's live database. A real Cloudflare smoke test, schema application and data export/import remain pending.
+
+## Private FreedomBits connector (independent of the managed Site)
+
+The Streamable HTTP endpoint is `https://freedombits-staging.dhanvantari.workers.dev/connector/mcp`. Keep the original Site connector unchanged. Only the exact staging host is accepted, and requests require a separate, random 32-byte base64url credential (43 characters). No token is accepted in URLs, cookies or browser routes. Configure **MCP_API_KEY** as a secret on the staging Worker only. Generate the credential locally and copy it directly into the Cloudflare secret field and the private connector's API-key credential UI:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$key = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
+Set-Clipboard -Value $key
+```
+
+Save the key in the owner's secure password manager. Never paste it into chat, Git, source files, logs, or a URL. Do not reuse SESSION_SECRET or GitHub credentials. If compromised, replace MCP_API_KEY and reconnect the private plugin with the new key. Removing the secret disables all connector access. Keep preview URLs disabled.
+
+The private connector package uses `streamable-http` and `extensions.com.openai.auth.type: api_key` with `headerScheme: bearer`. Do not create an unauthenticated connector or share it publicly. If the client does not support API-key authentication, stop; use an approved scoped OAuth integration instead. The connector does not expose unrestricted `save_assessment`, selection writes, storage export/import, or browser administration.
+
+Verify unauthenticated requests fail, connector initialization and the five-tool catalog succeed, and `read_research_universe` returns 53 unique tickers and 14 saved Winners. Read one existing A row and compare its score, evidence and source IDs to the staging dashboard. No live writes are necessary for this test. The `update_machine_dimension` tool is gated off by default; after this smoke test and owner consent, add the text variable **MCP_MACHINE_WRITES** = `enabled` (delete it to disable again). Writes are restricted to the locked company universe and the existing version-checked, archived single-dimension service; an interrupted multi-alias write may still require reconciliation. Do not automatically retry a write after an ambiguous error: first reread the record. Never modify a live assessment without explicit user authorization for that assessment revision.

@@ -2,9 +2,11 @@
 import app from '../../worker/index.js'
 import {createD1ObjectStore} from '../server/storage/d1-object-store.mjs'
 import {authorize,privateResponse} from './auth/github.mjs'
+import {connectorMcp,CONNECTOR_PATH} from './mcp/connector.mjs'
 
 export function createExternalWorker(application=app,providerFetch=fetch) {
  return {async fetch(request,env) {
+  if(new URL(request.url).pathname===CONNECTOR_PATH)return connectorMcp(request,env,application)
   const denial=await authorize(request,env,providerFetch)
   if(denial)return denial
   // Browser-supplied identity and bearer headers are never authorization.

@@ -58,6 +58,31 @@ test('D1 object store preserves JSON, metadata, dates, conditional revisions and
 })
 const origin='https://freedombits-staging.dhanvantari.workers.dev'
 const envFor=db=>({DB:db,GITHUB_CLIENT_ID:'test-client',GITHUB_CLIENT_SECRET:'fixture-only-secret',OWNER_GITHUB_ID:'12345',SESSION_SECRET:Buffer.alloc(32,1).toString('base64url'),STAGING_ORIGIN:origin})
+const connectorKey=Buffer.alloc(32,2).toString('base64url')
+const connectorRequest=(method,params={},headers={})=>new Request(origin+'/connector/mcp',{method:'POST',headers:{authorization:'Bearer '+connectorKey,'content-type':'application/json',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})})
+test('connector credential is strictly scoped, fails closed, and cannot reach browser routes',async()=>{
+ const f=fixture(),env={...envFor(f.db),MCP_API_KEY:connectorKey},worker=createExternalWorker(app,provider())
+ try{
+  const request=()=>connectorRequest('initialize',{protocolVersion:'2025-11-25'})
+  assert.equal((await worker.fetch(request(),envFor(f.db))).status,503)
+  assert.equal((await worker.fetch(request(),{...env,MCP_API_KEY:env.SESSION_SECRET})).status,503)
+  assert.equal((await worker.fetch(connectorRequest('tools/list',{},{authorization:'Bearer '+env.SESSION_SECRET}),env)).status,401)
+  assert.equal((await worker.fetch(connectorRequest('tools/list',{},{authorization:'','oai-authenticated-user-id':'owner'}),env)).status,401)
+  assert.equal((await worker.fetch(connectorRequest('tools/list',{},{origin:'https://other.example'}),env)).status,403)
+  assert.equal((await worker.fetch(new Request(origin+'/rankings',{headers:{authorization:'Bearer '+connectorKey}}),env)).status,401)
+  assert.equal((await worker.fetch(new Request(origin+'/connector/mcp',{headers:{authorization:'Bearer '+connectorKey}}),env)).status,405)
+  const init=await worker.fetch(request(),env),value=await init.json()
+  assert.equal(init.headers.get('cache-control'),'private, no-store')
+  assert.equal(value.result.serverInfo.name,'freedombits-staging')
+  assert.equal(value.result.protocolVersion,'2025-11-25')
+  assert(!JSON.stringify(value).includes(connectorKey))
+  const notice=await worker.fetch(new Request(origin+'/connector/mcp',{method:'POST',headers:{authorization:'Bearer '+connectorKey,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})}),env)
+  assert.equal(notice.status,202)
+  const oversized=await worker.fetch(new Request(origin+'/connector/mcp',{method:'POST',headers:{authorization:'Bearer '+connectorKey,'content-type':'application/json'},body:'x'.repeat(33*1024)}),env)
+  assert.equal(oversized.status,413)
+  assert.equal(f.count(),0,'Authentication and protocol setup must not query or modify D1')
+ }finally{f.close()}
+})
 function provider(ownerId=12345,{scope='',tokenStatus=200,userStatus=200}={}){
  let consumed=false
  return async(url,init)=>{
@@ -188,5 +213,39 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert.equal(ranked.length,53)
   assert.equal(new Set(ranked.map(r=>r.ticker)).size,53)
   assert(f.count()-begin<50, 'D1 query count exceeded free Worker limit: '+(f.count()-begin))
+  // The real external MCP adapter uses the same D1 records, but cannot call
+  // full-save, tranches, selection updates or any other unrestricted tools.
+  const connectorEnv={...env,MCP_API_KEY:connectorKey}
+  const universe=['EXAMPLE',...Array.from({length:52},(_,i)=>'SYNTH'+(i+1))]
+  const lock={universe,super20:universe.slice(0,20),ranked:universe.slice(0,46),winners:universe.slice(0,14)}
+  await f.store.put('research-selection/owner/Q2FY27.json',JSON.stringify(lock))
+  const rpc=async(method,params={},target=connectorEnv)=>{
+   const res=await worker.fetch(connectorRequest(method,params),target)
+   assert.equal(res.status,200);return (await res.json()).result
+  }
+  const mcpCall=(name,args={},target=connectorEnv)=>rpc('tools/call',{name,arguments:args},target)
+  const listed=(await rpc('tools/list')).tools
+  assert.deepEqual(listed.map(v=>v.name).sort(),['get_company_assessment','get_machine_dimension','read_research_universe','sector_rankings','update_machine_dimension'])
+  assert.equal(listed.find(v=>v.name==='update_machine_dimension').annotations.readOnlyHint,false)
+  assert.deepEqual(JSON.parse((await mcpCall('read_research_universe')).content[0].text),lock)
+  const company=JSON.parse((await mcpCall('get_company_assessment',{company:'EXAMPLE'})).content[0].text)
+  assert.equal(company.ticker,'EXAMPLE')
+  assert((await mcpCall('save_assessment',{company:'EXAMPLE',report:'{}'})).isError)
+  assert((await mcpCall('assessment_guide',{company:'Research selections'})).isError)
+  const observed=JSON.parse((await mcpCall('get_machine_dimension',{company:'EXAMPLE',dimension:'A'})).content[0].text)
+  assert.deepEqual(observed.before,after.machine[1])
+  const changed={...patch,period:observed.period,priorDate:observed.priorDate,before:observed.before,rating:3,comment:'Market execution moderated.|Ownership remained stable.|Financial prudence is intact.'}
+  assert((await mcpCall('update_machine_dimension',changed)).isError)
+  assert.deepEqual(await (await f.store.get('owner/EXAMPLE.json')).json(),after)
+  const enabled={...connectorEnv,MCP_MACHINE_WRITES:'enabled'}
+  assert((await mcpCall('update_machine_dimension',{...changed,company:'NOTLOCKED'},enabled)).isError)
+  const saved=await mcpCall('update_machine_dimension',changed,enabled)
+  assert(!saved.isError,saved.content[0].text)
+  const patched={...after,machine:after.machine.map((row,i)=>i===1?[3,changed.comment,'d']:row)}
+  assert.deepEqual(await (await f.store.get('owner/EXAMPLE.json')).json(),patched)
+  assert.deepEqual(await (await f.store.get('owner/EXAMPLEMANUFACTURING.json')).json(),patched)
+  assert.deepEqual(await (await f.store.get('research-selection/owner/Q2FY27.json')).json(),lock)
+  assert((await mcpCall('update_machine_dimension',changed,enabled)).isError)
+  assert.equal((await f.store.list({prefix:'review-history/owner/EXAMPLE/'})).objects.length,2)
  }finally{f.close()}
 })
