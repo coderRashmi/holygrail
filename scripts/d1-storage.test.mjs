@@ -179,6 +179,13 @@ test('existing company assessment and granular MACHINE update run through D1 wit
  try{
   const session=await signIn(worker,env)
   const call=async(name,args)=>(await (await worker.fetch(new Request(origin+'/mcp',{method:'POST',headers:{origin,cookie:session,'content-type':'application/json'},body:JSON.stringify({id:1,method:'tools/call',params:{name,arguments:args}})}),env)).json()).result
+  const reviewUrl=env.STAGING_ORIGIN+'/action-review'
+  assert.notEqual((await worker.fetch(new Request(reviewUrl),env)).status,200)
+  const review=await worker.fetch(new Request(reviewUrl,{headers:{cookie:session}}),env)
+  assert.equal(review.status,200)
+  const html=await review.text()
+  assert.match(html,/update_machine_dimension/)
+  new Function(html.split('<script>')[1].split('</script>')[0])
   const guide=(await call('assessment_guide',{company:'EXAMPLE'})).content[0].text
   const {vTemplate}=JSON.parse(guide.split('\n').at(-1).split(' After research call')[0])
   const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
