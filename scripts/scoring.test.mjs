@@ -1,3 +1,4 @@
+import {exampleAction} from './action-fixture.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {pilotWeights} from '../src/domain/assessment/rule-catalog.mjs'
@@ -51,11 +52,27 @@ test('locked winner selection is preserved even when scores change',()=>{
 import {machineRevision} from '../src/domain/assessment/machine-revision.mjs'
 test('a scoped MACHINE revision changes only its row and appends new evidence sources',()=>{
  const prior={format:'TTI-V1',period:'Q2 FY 2027',date:'2026-12-20',machine:Array.from({length:7},()=>[4,'Original evidence','a']),sources:{a:['Original','https://example.org/a']},cylinders:[[4,3]],plugs:{A1:['Watch']},business:[[1]],weekly:{stage:'S2'},note:'Unchanged'}
- const patch={dimension:'A',period:prior.period,priorDate:prior.date,before:prior.machine[1],rating:5,comment:'Market evidence improved.|Ownership remains stable.|Management manages cash.',sourceIds:'ab',sources:{b:['New filing','https://example.org/b']}}
+ const patch={dimension:'A',period:prior.period,priorDate:prior.date,before:prior.machine[1],rating:5,comment:exampleAction(5),sourceIds:'ab',sources:{b:['New filing','https://example.org/b']}}
  const revised=machineRevision(prior,patch)
  assert.deepEqual(revised,{...prior,machine:prior.machine.map((r,i)=>i===1?[5,patch.comment,'ab']:r),sources:{...prior.sources,...patch.sources}})
  assert.equal(prior.machine[1][0],4)
  assert.throws(()=>machineRevision(revised,patch),/refresh/)
  assert.throws(()=>machineRevision(prior,{...patch,sources:{a:['Overwrite','https://example.org/c']}}),/source/)
  assert.throws(()=>machineRevision(prior,{...patch,sourceIds:'z'}),/source/)
+})
+
+import {actionScore,validateAction} from '../src/domain/assessment/machine-revision.mjs'
+test('Action uses equal weights and never coerces missing evidence to zero',()=>{
+ assert.equal(pilotWeights[1],10)
+ for(const [a,b,c] of [[2,3,3],[3,2,3],[3,3,2]])assert.equal(actionScore(a,b,c),3)
+ assert.equal(actionScore(2,2,3),2)
+ assert.equal(actionScore(0,0,0),0)
+ for(const invalid of [null,undefined,-1,6,1.5,'4'])assert.throws(()=>actionScore(3,invalid,3))
+})
+test('Action requires three ordered scored comments and the recorded stage',()=>{
+ const valid=exampleAction(4).replace('(4/5)','(3/5)')
+ validateAction(4,valid,'S2')
+ assert.throws(()=>validateAction(3,valid,'S2'))
+ for(const bad of [valid+'|Extra sentence.',valid.replace('Ownership','Market'),valid.replace('Advancing','Basing'),valid.replace('Stage 2 (Advancing)','S2'),valid.replace('(3/5)',''),valid.replace('Example','Shaktimaan')])
+  assert.throws(()=>validateAction(4,bad,'S2'))
 })

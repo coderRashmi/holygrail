@@ -1,3 +1,4 @@
+import {exampleAction} from './action-fixture.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
@@ -181,12 +182,12 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   const guide=(await call('assessment_guide',{company:'EXAMPLE'})).content[0].text
   const {vTemplate}=JSON.parse(guide.split('\n').at(-1).split(' After research call')[0])
   const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
-  const draft={...vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Equipment',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]])),machine:vTemplate.machine.map(()=>[4,points,'d']),cylinders:vTemplate.cylinders.map(()=>[4,3,points,points,'q']),debtReview:{basis:'gross',start:100,end:80,outlook:3},plugs:Object.fromEntries(Object.keys(vTemplate.plugs).map(k=>[k,['Neutral',points,'c']])),business:vTemplate.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])}
+  const draft={...vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Equipment',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]])),machine:vTemplate.machine.map((_,i)=>[4,i===1?exampleAction(4):points,'d']),cylinders:vTemplate.cylinders.map(()=>[4,3,points,points,'q']),debtReview:{basis:'gross',start:100,end:80,outlook:3},plugs:Object.fromEntries(Object.keys(vTemplate.plugs).map(k=>[k,['Neutral',points,'c']])),business:vTemplate.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])}
   const save=await call('save_assessment',{company:'EXAMPLE',report:JSON.stringify(draft)})
   assert(!save.isError,save.content[0].text)
   const before=await (await f.store.get('owner/EXAMPLE.json')).json()
   const read=JSON.parse((await call('get_machine_dimension',{company:'EXAMPLE',dimension:'A'})).content[0].text)
-  const patch={company:'EXAMPLE',dimension:'A',period:read.period,priorDate:read.priorDate,before:read.before,rating:5,comment:'Market demand strengthened.|Ownership remained stable.|Capital allocation disciplined.',sourceIds:'d'}
+  const patch={company:'EXAMPLE',dimension:'A',period:read.period,priorDate:read.priorDate,before:read.before,rating:5,comment:exampleAction(5),sourceIds:'d'}
   const result=await call('update_machine_dimension',patch)
   assert(!result.isError,result.content[0].text)
   const after=await (await f.store.get('owner/EXAMPLE.json')).json()
@@ -234,7 +235,7 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert((await mcpCall('assessment_guide',{company:'Research selections'})).isError)
   const observed=JSON.parse((await mcpCall('get_machine_dimension',{company:'EXAMPLE',dimension:'A'})).content[0].text)
   assert.deepEqual(observed.before,after.machine[1])
-  const changed={...patch,period:observed.period,priorDate:observed.priorDate,before:observed.before,rating:3,comment:'Market execution moderated.|Ownership remained stable.|Financial prudence is intact.'}
+  const changed={...patch,period:observed.period,priorDate:observed.priorDate,before:observed.before,rating:3,comment:exampleAction(3)}
   assert((await mcpCall('update_machine_dimension',changed)).isError)
   assert.deepEqual(await (await f.store.get('owner/EXAMPLE.json')).json(),after)
   const enabled={...connectorEnv,MCP_MACHINE_WRITES:'enabled'}

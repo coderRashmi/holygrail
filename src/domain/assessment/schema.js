@@ -17,6 +17,7 @@ function validateV1(v,query,upgrade=false){
  const evidence=(t,ids)=>str(t)&&[3,4].includes(t.split('|').length)&&t.split('|').every(b=>b.trim().length>=8)&&str(ids)&&[...ids].every(id=>Object.hasOwn(v.sources,id))
  const rate=n=>Number.isInteger(n)&&n>=0&&n<=5
  check(v.machine?.length===7&&v.machine.every(([n,t,i])=>rate(n)&&evidence(t,i)),'seven rated MACHINE dimensions with evidence')
+ validateAction(v.machine[1][0],v.machine[1][1],w.stage)
  check(v.cylinders?.length===4&&v.cylinders.every(([n,m,t,u,i],index)=>(rate(n)&&rate(m))&&evidence(t,i)&&evidence(u,i)),'four existing and new trigger pairs')
  if(v.bucket!=='Private Sector Banking'){
   const [a,b]=v.cylinders[3]

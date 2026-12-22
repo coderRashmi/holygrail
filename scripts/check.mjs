@@ -1,3 +1,4 @@
+import {exampleAction} from './action-fixture.mjs'
 import site from '../worker/index.js'
 import assert from 'node:assert/strict'
 let map=new Map(),env={BUCKET:{put:(k,v)=>map.set(k,v),get:k=>map.has(k)?Response.json(JSON.parse(map.get(k))):null}}
@@ -196,7 +197,7 @@ assert(!rollingTwenty([{...live[0],weekly:{...live[0].weekly,stage:'S3'}},live[1
 console.log('PASS: rolling Super 20, replacement, incomplete records, stage exits and numeric sorting')
 const draft={...schema.vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Auto components',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(schema.vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]]))}
 const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
-draft.machine=draft.machine.map(()=>[4,points,'d'])
+draft.machine=draft.machine.map((_,i)=>[4,i===1?exampleAction(4):points,'d'])
 draft.cylinders=draft.cylinders.map(()=>[4,3,points,points,'q'])
 draft.debtReview={basis:'gross',start:100,end:80,outlook:3}
 for(const code of Object.keys(draft.plugs))draft.plugs[code]=['Neutral',points,'c']

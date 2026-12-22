@@ -1,5 +1,5 @@
-export const pilotNames=['Mega Tailwinds & Trends','Price Volume Action','Competitive Advantage','High ROCE','Improvements','New Initiatives','Execution']
-export const pilotMeaning=['Structural changes supporting demand','Share price movement and trading participation','What protects the business from competition','How efficiently the business earns on capital employed','Changes in cost, efficiency and financial performance','Products, markets and channels opening up','What management has delivered']
+export const pilotNames=['Mega Tailwinds & Trends','Action','Competitive Advantage','High ROCE','Improvements','New Initiatives','Execution']
+export const pilotMeaning=['Structural changes supporting demand','Market demand and supply, ownership changes and prudent management','What protects the business from competition','How efficiently the business earns on capital employed','Changes in cost, efficiency and financial performance','Products, markets and channels opening up','What management has delivered']
 export const pilotCylinder=['Sales Growth','Operating Leverage','Margin Expansion','Debt Reduction']
 export const pilotWeights=[10,10,15,20,15,10,20]
 export const plugMeaning=[
@@ -30,3 +30,6 @@ export const actionDefinitions={
  A2:'Scarcity or trust lets the seller collect before it funds production. Check customer advances relative to sales, collection days, working capital and cash after capex.',
  A3:'Demand outruns qualified supply for years. Trace repeat awards, technology, qualification times and new entrants to pricing, product mix or margin gains.'
 }
+
+export const actionLabels=['Market','Ownership','Management']
+export const actionStages=['Stage 1 (Basing)','Stage 2 (Advancing)','Stage 3 (Topping)','Stage 4 (Declining)']

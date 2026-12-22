@@ -1,3 +1,4 @@
+import {exampleAction} from './action-fixture.mjs'
 import assert from 'node:assert/strict'
 import site from '../worker/index.js'
 const map=new Map()
@@ -10,13 +11,13 @@ const call=async(name,args,user='u')=>(await (await site.fetch(new Request('http
 const guide=(await call('assessment_guide',{company:'EXAMPLE'})).content[0].text
 const {vTemplate}=JSON.parse(guide.split('\n').at(-1).split(' After research call')[0])
 const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
-const draft={...vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Equipment',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]])),machine:vTemplate.machine.map(()=>[4,points,'d']),cylinders:vTemplate.cylinders.map(()=>[4,3,points,points,'q']),debtReview:{basis:'gross',start:100,end:80,outlook:3},plugs:Object.fromEntries(Object.keys(vTemplate.plugs).map(k=>[k,['Neutral',points,'c']])),business:vTemplate.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])}
+const draft={...vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Equipment',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]])),machine:vTemplate.machine.map((_,i)=>[4,i===1?exampleAction(4):points,'d']),cylinders:vTemplate.cylinders.map(()=>[4,3,points,points,'q']),debtReview:{basis:'gross',start:100,end:80,outlook:3},plugs:Object.fromEntries(Object.keys(vTemplate.plugs).map(k=>[k,['Neutral',points,'c']])),business:vTemplate.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])}
 assert(!(await call('save_assessment',{company:'EXAMPLE',report:JSON.stringify(draft)})).isError)
 const before=await (await env.BUCKET.get('u/EXAMPLE.json')).json()
 const read=await call('get_machine_dimension',{company:'EXAMPLE',dimension:'A'})
 assert(!read.isError,read.content[0].text)
 const {period,priorDate,before:row}=JSON.parse(read.content[0].text)
-const patch={company:'EXAMPLE',dimension:'A',period,priorDate,before:row,rating:5,comment:'Customer demand strengthened.|Ownership remains stable.|Cash allocation is disciplined.',sourceIds:'d'}
+const patch={company:'EXAMPLE',dimension:'A',period,priorDate,before:row,rating:5,comment:exampleAction(5),sourceIds:'d'}
 assert((await call('update_machine_dimension',patch,'another-user')).isError)
 assert((await call('update_machine_dimension',patch,null)).isError)
 const result=await call('update_machine_dimension',patch)

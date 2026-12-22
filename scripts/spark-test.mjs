@@ -1,3 +1,4 @@
+import {exampleAction} from './action-fixture.mjs'
 import assert from 'node:assert/strict'
 import site from '../worker/index.js'
 const records=new Map()
@@ -8,7 +9,7 @@ const guide=(await call('assessment_guide','EXAMPLE')).content[0].text
 const schema=JSON.parse(guide.split('\n').at(-1).split(' After research call')[0])
 const draft={...schema.vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Auto components',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(schema.vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]]))}
 const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
-draft.machine=draft.machine.map(()=>[4,points,'d'])
+draft.machine=draft.machine.map((_,i)=>[4,i===1?exampleAction(4):points,'d'])
 draft.cylinders=draft.cylinders.map(()=>[4,3,points,points,'q'])
 draft.debtReview={basis:'gross',start:100,end:80,outlook:3}
 for(const code of Object.keys(draft.plugs))draft.plugs[code]=['Neutral',points,'c']

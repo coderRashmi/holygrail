@@ -18,7 +18,7 @@ function pilotDisplay(){
  function bullets(t,id){
   const explanation=evidenceContext(r,id,t)
   const question=r.bucket==='Private Sector Banking'&&['H','X3','Y3'].includes(id)?'How do returns, asset quality and funding costs compare with last year?':reviewQuestions[id]
-  const intro=['action-v2','m-v1','c-v1','h-v1','i-v1','n-v1'].includes(r.plugs?.[id]?.[3]?.framework)?'Reviewed '+r.plugs[id][3].reviewed+' · Previously '+r.plugs[id][3].previous:explanation||question
+  const intro=id==='A'?'':['action-v2','m-v1','c-v1','h-v1','i-v1','n-v1'].includes(r.plugs?.[id]?.[3]?.framework)?'Reviewed '+r.plugs[id][3].reviewed+' · Previously '+r.plugs[id][3].previous:explanation||question
   const list=t.split('|').map(v=>v.trim()).filter(v=>!/^Q2 FY27 review$|^No separate material activation established$/.test(v)).flatMap(v=>v.split(' ').every(k=>Object.hasOwn(r.facts,k))?v.split(' ').map(k=>r.facts[k]):[v]).map(v=>'<li>'+esc(gmmReview(r)&&Object.hasOwn(gmmEvidence,v)?gmmEvidence[v]:v).replace(/(₹?[−+]?\d[\d,]*(?:\.\d+)?(?:%| Cr| lakh)?)/g,'<strong>$1</strong>')+'</li>').join('')
   return (intro?'<p class="reviewContext">'+esc(intro)+'</p>':'')+'<ul>'+list+'</ul>'
  }
