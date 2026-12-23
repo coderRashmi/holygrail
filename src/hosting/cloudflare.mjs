@@ -1,3 +1,4 @@
+import {actionAudit} from './action-audit.mjs'
 import {actionReview} from './action-review.mjs'
 // Independent external hosting entrypoint. Managed Site auth/R2 remain unchanged.
 import app from '../../worker/index.js'
@@ -12,6 +13,12 @@ export function createExternalWorker(application=app,providerFetch=fetch) {
   if(denial)return denial
   if(request.method==='GET'&&new URL(request.url).pathname==='/action-review')
    return privateResponse(actionReview,200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"})
+  if(request.method==='GET'&&new URL(request.url).pathname==='/action-audit'){
+   try{
+    const result=await actionAudit(createD1ObjectStore(env.DB),new URL(request.url).searchParams.get('company'))
+    return privateResponse(JSON.stringify(result),200,{'Content-Type':'application/json'})
+   }catch{return privateResponse('Audit unavailable',400)}
+  }
   // Browser-supplied identity and bearer headers are never authorization.
   const headers=new Headers(request.headers)
   headers.delete('oai-authenticated-user-id')

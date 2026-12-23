@@ -249,6 +249,13 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert((await mcpCall('update_machine_dimension',{...changed,company:'NOTLOCKED'},enabled)).isError)
   const saved=await mcpCall('update_machine_dimension',changed,enabled)
   assert(!saved.isError,saved.content[0].text)
+  const auditUrl=origin+'/action-audit?company=EXAMPLE'
+  const audit=async()=>worker.fetch(new Request(auditUrl,{headers:{cookie:session}}),env)
+  assert.notEqual((await worker.fetch(new Request(auditUrl),env)).status,200)
+  const comparison=await (await audit()).json()
+  assert.equal(comparison.previous,5)
+  assert.equal(comparison.current,3)
+  assert.equal(comparison.verified,true)
   const patched={...after,machine:after.machine.map((row,i)=>i===1?[3,changed.comment,'d']:row)}
   assert.deepEqual(await (await f.store.get('owner/EXAMPLE.json')).json(),patched)
   assert.deepEqual(await (await f.store.get('owner/EXAMPLEMANUFACTURING.json')).json(),patched)

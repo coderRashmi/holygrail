@@ -15,6 +15,9 @@ output{display:block;font-weight:bold;margin:1rem 0}</style>
 <label>Source IDs <input id="ids" size="12"></label>
 <button disabled id="save">Archive and save Action</button>
 <h2>Verified changes this session</h2><pre id="audit"></pre>
+<h2>Archive comparison</h2>
+<button id="compare">Check all 53 archived assessments</button>
+<pre id="summary"></pre>
 <script>
 const el=id=>document.getElementById(id)
 const statusLine=el('status'), save=el('save'), load=el('load'), ticker=el('ticker')
@@ -40,6 +43,20 @@ function clear(){
  statusLine.textContent='Read the selected company first.'
 }
 ticker.onchange=clear
+el('compare').onclick=async()=>{
+ if(!lock)return
+ el('compare').disabled=true
+ const summary=el('summary')
+ summary.textContent='Company · Action /5 · MACHINE /10 · Archive check\\n'
+ for(const key of lock.universe){
+  try{
+   const res=await fetch('/action-audit?company='+encodeURIComponent(key))
+   const r=await res.json()
+   summary.textContent+=[key,(r.previous??'—')+' → '+r.current,(r.oldTotal??'—')+' → '+r.total,r.verified?'Verified':'Review',r.aliases.length?JSON.stringify(r.aliases):''].join(' · ')+'\\n'
+  }catch{summary.textContent+=key+' unavailable\\n'}
+ }
+ el('compare').disabled=false
+}
 async function run(fn){
  load.disabled=ticker.disabled=save.disabled=true
  try{await fn()}catch(error){current=null;statusLine.textContent=error.message+' — re-read before any further action.'}
