@@ -98,8 +98,6 @@ main>footer{font-size:13px;text-align:center;margin:32px 0 12px}
  nav .brand{font-size:22px}nav{gap:9px}
  #sectorTabs{grid-template-columns:1fr 1fr 1fr;margin-bottom:16px}
  #sectorTabs a{gap:2px;padding:8px}
- #sectorTabs a:last-child{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px}
- #sectorTabs a:last-child span{margin:0 0 0 auto}
  #sectorTabs strong{margin:1px 0;font-size:13px}#sectorTabs span{font-size:11px}
  .hero h1 span{display:block}.hero{margin:6px 0 12px}
  .searchBarInner{padding:8px 14px}
