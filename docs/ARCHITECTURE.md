@@ -47,7 +47,9 @@ The external target has its own entrypoint and an isolated D1 adapter; existing 
 
 ## Staging baseline and change scope
 
-The verified staging baseline is commit `8135624d8e165e448d9372ef669f4c0753551bf6` (local tag `staging-action-baseline-8135624`). All 53 Action reports passed the archived comparison. The selection contained 14 Winners. This code reference contains no private data and does not restore D1.
+The current accepted baseline is commit `0c02bade60cc1e6b2d670f012315951f93306a82` (tag `task-001-dhanvantari-branding`). Task 001 branding changes — lotus logo, Dhanvantari typography, MCP tool description — approved by product owner on 2026-12-23 and merged into `feature/winner-v2-preview`. Deployed to staging at `https://freedombits-staging.dhanvantari.workers.dev`.
+
+The prior verified Action baseline is commit `8135624d8e165e448d9372ef669f4c0753551bf6` (tag `staging-action-baseline-8135624`). All 53 Action reports passed the archived comparison. The selection contained 14 Winners. This code reference contains no private data and does not restore D1.
 
 For routine edits use the smallest existing operation. Check the affected record and its dependent values. Run automated repository tests, build and validation before delivery. Keep manual full-universe comparisons for migrations, broad reassessments, cross-record changes or investigation of a failed check.
 
