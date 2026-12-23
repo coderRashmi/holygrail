@@ -111,7 +111,9 @@ async function begin(worker,env){
  assert.equal(redirect.pathname,'/login/oauth/authorize')
  assert.equal(redirect.searchParams.get('code_challenge_method'),'S256')
  assert.match(redirect.searchParams.get('code_challenge'),/^[A-Za-z0-9_-]{43}$/)
- assert.equal(redirect.searchParams.has('scope'),false)
+ // scope must be explicitly empty — GitHub silently carries prior-granted scopes when scope is omitted,
+ // which would trigger the non-empty-scope denial on callback. scope='' forces a downscope.
+ assert.equal(redirect.searchParams.get('scope'),'')
  const stateCookie=getCookie(login,'__Host-fb-oauth')
  assert.match(login.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Lax/)
  const callback=origin+'/auth/callback?code=fixture&state='+redirect.searchParams.get('state')

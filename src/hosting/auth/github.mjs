@@ -86,8 +86,9 @@ async function start(env) {
  const state=random(),verifier=random()
  const claims=await seal(env,{kind:'oauth',state,verifier,exp:nowSeconds()+STATE_SECONDS})
  const url=new URL('https://github.com/login/oauth/authorize')
- url.search=new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:env.STAGING_ORIGIN+'/auth/callback',state,code_challenge:await digest(verifier),code_challenge_method:'S256',allow_signup:'false',prompt:'select_account'}).toString()
- // A dedicated OAuth app must request no scopes.
+ url.search=new URLSearchParams({client_id:env.GITHUB_CLIENT_ID,redirect_uri:env.STAGING_ORIGIN+'/auth/callback',state,scope:'',code_challenge:await digest(verifier),code_challenge_method:'S256',allow_signup:'false',prompt:'select_account'}).toString()
+ // Explicitly request no scopes (scope='') so GitHub downscopes any previously-granted token
+ // rather than silently carrying forward old scopes. The callback rejects any non-empty scope.
  return redirect(url.toString(),[cookie(STATE_COOKIE,claims,STATE_SECONDS)])
 }
 async function callback(request,env,providerFetch) {
