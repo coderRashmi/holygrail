@@ -28,7 +28,7 @@ export function sparkRowsFromRecord(v) {
   const bp = (v && v.format === 'TTI-V1' ? v.plugs : v && v.plugs) || {}
   const sp = (v && v.sparkSupplement && v.sparkSupplement.plugs) || {}
   const ap = (v && v.actionReview && v.actionReview.plugs) || {}
-  const src = { ...sp, ...bp, ...ap }
+  const src = { ...bp, ...sp, ...ap }
   return _ADAPTER_CODES.map(code => {
     const item = src[code]
     const status = _normStatus(Array.isArray(item) ? item[0] : item)

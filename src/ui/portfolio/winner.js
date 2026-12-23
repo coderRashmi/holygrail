@@ -57,22 +57,26 @@ function applyWinnerSort(rows, { col, dir }) {
   if (col === 'ipr') { av = a.ipr; bv = b.ipr }
   else if (col === 'company') { av = a.company; bv = b.company }
   else if (col === 'sector') { av = a.sectorName; bv = b.sectorName }
-  else if (col === 'cap') { av = capOrder[a.cap] ?? 99; bv = capOrder[b.cap] ?? 99; return mult * (av - bv) }
+  else if (col === 'cap') {
+   av = a.cap != null ? (capOrder[a.cap] ?? null) : null
+   bv = b.cap != null ? (capOrder[b.cap] ?? null) : null
+  }
   else if (col === 'bq') { av = a.machine; bv = b.machine }
   else if (col === 'bp') { av = a.four; bv = b.four }
-  else if (col === 'catalysts') { av = a.spark?.net ?? null; bv = b.spark?.net ?? null }
+  else if (col === 'catalysts') { av = a.spark?.counts?.[0] ?? null; bv = b.spark?.counts?.[0] ?? null }
   else if (col === 'battr') { av = a.businessRank; bv = b.businessRank }
   else if (col === 'pulse') {
    const ns = typeof novSignals !== 'undefined' ? novSignals : {}
-   av = pulseOrder[ns[a.ticker]?.status] ?? 99
-   bv = pulseOrder[ns[b.ticker]?.status] ?? 99
-   return mult * (av - bv)
+   const sa = ns[a.ticker]?.status; const sb = ns[b.ticker]?.status
+   av = sa != null ? (pulseOrder[sa] ?? null) : null
+   bv = sb != null ? (pulseOrder[sb] ?? null) : null
   }
-  // nulls last regardless of direction
-  if (av === null || av === undefined) return 1
+  // nulls last regardless of direction; both-null is stable
+  if (av === null || av === undefined) { if (bv === null || bv === undefined) return 0; return 1 }
   if (bv === null || bv === undefined) return -1
-  if (typeof av === 'string') return mult * av.localeCompare(bv)
-  return mult * (av - bv)
+  const primary = typeof av === 'string' ? mult * av.localeCompare(bv) : mult * (av - bv)
+  if (primary !== 0) return primary
+  return (a.ipr ?? Infinity) - (b.ipr ?? Infinity)
  })
 }
 
@@ -81,11 +85,18 @@ function pulseCell(r) {
  const ns = typeof novSignals !== 'undefined' ? novSignals : {}
  const sig = ns[ticker]
  const status = sig?.status
- if (!status || status === 'Pending') return '<td class="pulse grey">—</td>'
+ if (!status || status === 'Pending') {
+  const pending = sig ? '<div class="dhDetail" hidden><b>Pending · ' + esc(ticker) + '</b><p>Only ' + (sig.n || 0) + ' consecutive closes available. RSI needs at least 15 and relative strength needs 13.</p></div>' : ''
+  return '<td class="pulse grey"><div><button onclick="toggleWinner(this)" aria-label="Pulse Pending for ' + esc(ticker) + '">—</button></div>' + pending + '</td>'
+ }
  const cls = { Add: 'green', Hold: 'blue', Exit: 'red' }[status] || 'grey'
- const info = sig.close ? '<p>₹' + sig.close.toFixed(2) + ' · RSI ' + (sig.rsi ? sig.rsi.toFixed(1) : '—') + '</p>' : ''
- // button is wrapped in a div so button.parentElement.nextElementSibling resolves to the detail div
- return '<td class="pulse ' + cls + '"><div><button onclick="toggleWinner(this)" aria-label="Pulse ' + esc(status) + ' for ' + esc(ticker) + '">' + esc(status) + '</button></div><div class="dhDetail" hidden><b>' + esc(status) + ' · ' + esc(ticker) + '</b>' + info + '<a href="' + companyLink(r) + '">Company research →</a></div></td>'
+ const weekly = typeof snapshot === 'function' ? snapshot(r) : null
+ const weeksLine = weekly?.weeks != null ? ' · ' + weekly.weeks + ' wks S2' + (weekly.manual ? ' (manual)' : '') : ''
+ const counterThesis = status === 'Exit' && r.stage === 'S2' ? '<p><small>Counter-thesis: Exit signal conflicts with Stage 2 position. Verify chart before acting.</small></p>' : ''
+ const info = sig.close
+  ? '<p>₹' + sig.close.toFixed(2) + ' vs ₹' + (sig.prior ? sig.prior.toFixed(2) : '—') + ' · RSI ' + (sig.rsi ? sig.rsi.toFixed(1) : '—') + ' · RS ' + (sig.rs != null ? (100 * sig.rs).toFixed(1) + '%' : '—') + ' · ' + sig.n + ' closes' + weeksLine + '</p>'
+  : ''
+ return '<td class="pulse ' + cls + '"><div><button onclick="toggleWinner(this)" aria-label="Pulse ' + esc(status) + ' for ' + esc(ticker) + '">' + esc(status) + '</button></div><div class="dhDetail" hidden><b>November 2026 · ' + esc(ticker) + '</b>' + info + counterThesis + '<a href="' + companyLink(r) + '">Company research →</a></div></td>'
 }
 
 function renderWinners(visible, q) {
@@ -139,12 +150,13 @@ function renderWinners(visible, q) {
   const bqCell = r.machine !== null && Number.isFinite(r.machine) ? '<td>' + r.machine.toFixed(1) + '</td>' : '<td class="missing">—</td>'
   const bpCell = r.four !== null && Number.isFinite(r.four) ? '<td>' + r.four.toFixed(1) + '</td>' : '<td class="missing">—</td>'
   const catalystsCell = '<td>' + (r.spark ? momentumBar(r.company, r.spark) : '—') + '</td>'
-  const battrCell = r.businessRank ? '<td><a href="' + companyLink(r) + '#business">' + r.businessRank + '</a></td>' : '<td class="missing">—</td>'
+  const bRankLink = '#rank/' + encodeURIComponent(r.ticker)
+  const battrCell = r.businessRank != null ? '<td><a href="' + bRankLink + '">' + r.businessRank + '</a></td>' : '<td class="missing">—</td>'
   const pulseCol = pulseCell(r)
   return '<tr>' + iprCell + companyCell + sectorCell + capCell + bqCell + bpCell + catalystsCell + battrCell + pulseCol + '</tr>'
  }).join('')
 
- const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p><b>Growth</b> companies have MACHINE ≥ 6 and Four Cylinders ≥ 6 with confirmed Stage 2. Ranked by IPS (Investment Priority Score = weighted Live + Watch + Adverse signals). IPR is relative rank within this bucket. Business Attractiveness is Business Rank /610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
+ const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p><b>Growth</b> companies meet the core Business Quality and Performance thresholds with confirmed Stage 2. Companies are ranked by investment priority within this bucket (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
 
  $('cards').innerHTML = tabs + info + '<section class="winGrid"><header><h3>Growth Portfolio <span>' + eligible + '</span></h3></header>' +
   (filtered.length

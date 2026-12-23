@@ -31,6 +31,14 @@ export function classifyFromRecord(v, options = {}) {
   const snap = intelligenceSnapshot({ ticker, machine, cylinders }, rows)
   const ips = calcIPS(snap)
 
+  if (snap.completenessStatus !== 'Valid' || !Number.isFinite(ips)) {
+    const reason = snap.completenessStatus !== 'Valid' ? 'INCOMPLETE_SPARK_DATA' : 'INVALID_IPS'
+    return {
+      bucket: 'Excluded', winnerPortfolioEligible: false, ips,
+      reason, snapshot: snap, ruleVersion: CLASSIFIER_VERSION, criticalRisk: Boolean(v.criticalRisk)
+    }
+  }
+
   if (!Number.isFinite(machine) || !Number.isFinite(cylinders)) {
     return {
       bucket: 'Excluded', winnerPortfolioEligible: false, ips,
