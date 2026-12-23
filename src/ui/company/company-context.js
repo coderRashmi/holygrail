@@ -3,7 +3,21 @@
 function gmmReview(r){
  return r.ticker==='GMMPFAUDLR' && r.period==='Q2 FY 2027' && r.date==='2026-12-18' && /13\.6%/.test(r.metrics)
 }
+// Only the complete labelled V2 form opts in. Preserve legacy metric layouts.
+const thesisLabels=['Business','Segments','Drivers','Pipeline','Results','Risks','Milestones']
+function thesisParts(metrics){
+ if(typeof metrics!=='string')return null
+ const parts=metrics.split('·').map(s=>s.trim())
+ if(parts.length!==thesisLabels.length||!parts.every((s,i)=>s.startsWith(thesisLabels[i]+' — ')))return null
+ return parts.map((s,i)=>s.slice(thesisLabels[i].length+3).trim())
+}
 function companySummary(r,key){
+ const thesis=thesisParts(r.metrics)
+ if(thesis){
+  const line=i=>'<p><strong>'+thesisLabels[i]+'</strong> '+esc(thesis[i])+'</p>'
+  return '<section class="hospitalSummary"><h2>Executive summary</h2>'+[0,4,5,6].map(line).join('')+
+   '<details><summary>Segments, growth drivers and pipeline</summary>'+[1,2,3].map(line).join('')+'</details></section>'
+ }
  if(['NH','APOLLOHOSP'].includes(key))return hospitalSummary(r.metrics,key==='NH',false)
  const wrap=body=>'<section class="hospitalSummary"><h2>Executive summary</h2>'+body+'</section>'
  if(gmmReview(r))return wrap('<dl><div><dt>Q2 FY27 sales · year on year</dt><dd>+18%</dd></div><div><dt>Reported EBITDA margin · Q2 FY27</dt><dd>10.3%</dd></div><div><dt>Return on capital employed · FY26</dt><dd>13.6%</dd></div></dl><p>GMM Pfaudler makes corrosion-resistant equipment for process plants. Customers placed ₹1,198 crore of orders in the quarter, up 36% year on year. That exceeded sales of ₹1,065 crore and lifted the order backlog to ₹2,446 crore.</p><p>Despite higher sales, EBITDA fell from ₹122 crore to ₹110 crore year on year. Loss-making European units cost the group ₹29 crore in quarterly EBITDA. Watch whether moving production to Poland and India improves the reported margin and releases cash.</p>')
