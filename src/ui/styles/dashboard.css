@@ -249,6 +249,9 @@ nav .info{margin-left:0}
 #cards .tableHead{background:#edf4fc;color:#17365b;font-size:13px}
 #cards .tableHead .identity{grid-column:span 3;background:linear-gradient(105deg,#102f56,#204d80)}
 #cards .tableHead .quarterBand{grid-column:span 4;background:linear-gradient(105deg,#144885,#2364aa)}
+/* Winner Portfolio: identity=span 2 (IPR+Company), quarterBand=span 5 (Cap+4 scores) */
+.winnerPage #cards .tableHead .identity{grid-column:span 2}
+.winnerPage #cards .tableHead .quarterBand{grid-column:span 5}
 #cards .tableHead .technicalBand{background:linear-gradient(105deg,#12365f,#20538d)}
 #cards .tableHead>div{font-size:14px;letter-spacing:.015em;font-weight:750;padding:12px 4px}
 #cards .tableHead small{font-size:12px}
@@ -285,6 +288,7 @@ nav .info{margin-left:0}
 @media(max-width:700px){
  #cards .tableHead .identity{display:block;grid-column:1/-1}
  #cards .tableHead .identity::after{content:"Rank · Company · Market Cap";display:block;font-size:12px;font-weight:500;color:#e2efff;margin-top:3px}
+ .winnerPage #cards .tableHead .identity::after{content:"IPR · Company"}
 }
 
 .winnerPage #sectorTabs,.winnerPage .hero h1{display:none}
@@ -298,7 +302,7 @@ nav .info{margin-left:0}
 .pulse button{background:none;border:none;padding:2px 0;cursor:pointer;display:flex;justify-content:space-evenly;width:100%}
 .pulse button .pDot{margin:0 2px}
 /* Individual pulse dot buttons */
-.pDots button.pDot{background:none;border:none;padding:0;cursor:pointer;width:9px;height:9px;border-radius:50%}
+.pDots button.pDot{border:none;padding:0;cursor:pointer;width:9px;height:9px;border-radius:50%}
 /* Pulse column spans the three technical slots (Stage + Weeks + Chart) */
 #cards .compact td[colspan="3"]{grid-column:span 3}
 .winRules{padding:12px 16px;border:1px solid #d6e3f6;border-radius:12px;background:#f4f8fe;color:#254875}
