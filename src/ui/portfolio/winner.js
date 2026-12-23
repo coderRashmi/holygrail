@@ -154,16 +154,19 @@ function renderWinners(visible, q) {
   { key: 'company', label: 'Company' },
   { key: 'sector', label: 'Sector' },
   { key: 'cap', label: 'Market Cap' },
-  { key: 'bq', label: 'Business Quality' },
-  { key: 'bp', label: 'Business Performance' },
-  { key: 'catalysts', label: 'Growth Catalysts' },
-  { key: 'battr', label: 'Business Attractiveness' },
+  { key: 'bq', label: 'Business Quality', sub: 'MACHINE' },
+  { key: 'bp', label: 'Business Performance', sub: 'Four Cylinders' },
+  { key: 'catalysts', label: 'Growth Catalysts', sub: 'Spark Plugs' },
+  { key: 'battr', label: 'Business Attractiveness', sub: 'Business Rank' },
   { key: 'pulse', label: 'Pulse' },
  ]
 
  const headers = cols.map(c => {
   const active = winnerSort.col === c.key
   const arrow = active ? (winnerSort.dir === 'asc' ? ' ↑' : ' ↓') : ''
+  if (c.sub) {
+   return '<th onclick="sortWinner(\'' + c.key + '\')" style="cursor:pointer"><strong>' + c.label + '</strong><span class="method">/ ' + c.sub + arrow + '</span></th>'
+  }
   return '<th onclick="sortWinner(\'' + c.key + '\')" style="cursor:pointer">' + c.label + arrow + '</th>'
  }).join('')
 
@@ -188,10 +191,11 @@ function renderWinners(visible, q) {
 
  const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p><b>Growth</b> companies meet the core Business Quality and Performance thresholds with confirmed Stage 2. Companies are ranked by investment priority within this bucket (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
 
+ const emptyRow = filtered.length === 0
+  ? '<tr><td colspan="9" style="text-align:center;padding:16px">' + (growthRows.length ? 'No matches.' : 'No Growth companies in this period.') + '</td></tr>'
+  : ''
  $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Growth Portfolio <span>' + eligible + '</span></h3></header>' +
-  (filtered.length
-   ? '<div tabindex="0"><table><thead><tr>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
-   : '<p>' + (growthRows.length ? 'No matches.' : 'No Growth companies in this period.') + '</p>') +
+  '<div tabindex="0"><table><thead><tr>' + headers + '</tr></thead><tbody>' + rows + emptyRow + '</tbody></table></div>' +
   '</section>'
 }
 

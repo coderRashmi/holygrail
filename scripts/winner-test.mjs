@@ -80,4 +80,29 @@ if(knownTicker){
  assert.ok(sig!==null,'_getMonthSig returns signal for known nov2026 ticker: '+knownTicker)
 }
 
-console.log('PASS: single-portfolio winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup')
+// Test 8: Nine <th> headers must be present even on empty portfolio (table always rendered)
+const html8=ctx.render([])
+const thCount=(html8.match(/<th[\s>][^>]*>/g)||[]).length
+assert.equal(thCount,9,'must render exactly 9 column headers even when portfolio is empty')
+
+// Test 9: Winner Portfolio methodology subtitle labels (secondary labels — RED until implemented)
+const html9=ctx.render(growthRows)
+assert.ok(html9.includes('/ MACHINE'),'Business Quality header must include / MACHINE subtitle')
+assert.ok(html9.includes('/ Four Cylinders'),'Business Performance header must include / Four Cylinders subtitle')
+assert.ok(html9.includes('/ Spark Plugs'),'Growth Catalysts header must include / Spark Plugs subtitle')
+assert.ok(html9.includes('/ Business Rank'),'Business Attractiveness header must include / Business Rank subtitle')
+
+// Test 10: Blank historical slots — months without signal data return null
+assert.equal(ctx.getMonthSig('oct2026','G0'),null,'oct2026 has no signal — blank slot returns null')
+assert.equal(ctx.getMonthSig('dec2026','G0'),null,'dec2026 has no signal — blank slot returns null')
+assert.equal(ctx.getMonthSig('jan2025','G0'),null,'far-past month returns null')
+
+// Test 11: IPR values 1–5 all survive re-sort (sort changes display order, not IPR assignment)
+ctx.sortBy('bq')
+const html11=ctx.render(growthRows)
+ctx.sortBy('ipr')
+for(let rank=1;rank<=5;rank++){
+ assert.ok(html11.includes('<td>'+rank+'</td>'),'IPR '+rank+' must be present in html after sort by bq')
+}
+
+console.log('PASS: single-portfolio winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability')
