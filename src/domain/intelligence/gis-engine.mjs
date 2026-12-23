@@ -4,11 +4,20 @@ import {
   LIVE_COUNT_MIN_PGI, LIVE_COUNT_MIN_COMPOUNDER, STAGE_2,
 } from './gis-rules.mjs'
 
-// Derives the categorical GIS signal from a spark plug snapshot.
-// Mirrors the formula in winner-v2 (watch > live → PGI or EO; else GE / EG / IM).
+// Derives the categorical GIS signal from an intelligenceSnapshot.
+// Expects snapshot.weightedLiveScore, snapshot.weightedWatchScore, snapshot.liveCount
+// (the canonical field names emitted by intelligenceSnapshot()).
+// Returns ASSESSMENT_PENDING for missing or non-finite score fields.
 export function calcGisSignal(snapshot) {
-  const { liveScore, watchScore, liveCount } = snapshot
-  if (watchScore > liveScore) {
+  const { weightedLiveScore, weightedWatchScore, liveCount } = snapshot ?? {}
+  if (
+    !Number.isFinite(weightedLiveScore) ||
+    !Number.isFinite(weightedWatchScore) ||
+    !Number.isInteger(liveCount) || liveCount < 0
+  ) {
+    return { signal: GIS_SIGNAL.ASSESSMENT_PENDING }
+  }
+  if (weightedWatchScore > weightedLiveScore) {
     return {
       signal: liveCount >= LIVE_COUNT_MIN_PGI
         ? GIS_SIGNAL.POTENTIAL_GROWTH_INFLECTION
@@ -17,7 +26,7 @@ export function calcGisSignal(snapshot) {
   }
   if (liveCount >= LIVE_COUNT_MIN_COMPOUNDER) {
     return {
-      signal: watchScore > 0
+      signal: weightedWatchScore > 0
         ? GIS_SIGNAL.GROWTH_EXECUTION
         : GIS_SIGNAL.ESTABLISHED_GROWTH,
     }
@@ -25,9 +34,9 @@ export function calcGisSignal(snapshot) {
   return { signal: GIS_SIGNAL.INSUFFICIENT_MOMENTUM }
 }
 
-// Classifies a company from its intelligence snapshot + technical stage.
-// snapshot must include: completenessStatus, machine, cylinders, liveScore,
-//   watchScore, liveCount (from calcSparkScores), plus watchScore > 0 for GE/EG.
+// Classifies a company from an intelligenceSnapshot (Task 3.1) + technical stage.
+// snapshot must come from intelligenceSnapshot() — fields weightedLiveScore,
+//   weightedWatchScore, liveCount, completenessStatus, machine, cylinders.
 // stage is the weekly technical stage string ('S1'–'S4'); null means not assessed.
 export function classifyCompany(snapshot, { stage = null } = {}) {
   if (!snapshot || snapshot.completenessStatus !== 'Valid') {
@@ -41,7 +50,7 @@ export function classifyCompany(snapshot, { stage = null } = {}) {
     }
   }
 
-  const { machine, cylinders } = snapshot
+  const { machine, cylinders, weightedLiveScore, weightedWatchScore, liveCount } = snapshot
 
   // Missing MACHINE or Cylinders is treated as unknown, not 0
   if (!Number.isFinite(machine) || !Number.isFinite(cylinders)) {
@@ -51,6 +60,22 @@ export function classifyCompany(snapshot, { stage = null } = {}) {
       fundamentalEligible: false,
       winnerPortfolioEligible: false,
       reason: 'MISSING_FUNDAMENTAL_SCORE',
+      ruleVersion: GIS_VERSION,
+    }
+  }
+
+  // Explicit guard: reject undefined/NaN weighted scores to prevent silent misclassification
+  if (
+    !Number.isFinite(weightedLiveScore) ||
+    !Number.isFinite(weightedWatchScore) ||
+    !Number.isInteger(liveCount) || liveCount < 0
+  ) {
+    return {
+      classification: CLASSIFICATION.UNCLASSIFIED,
+      signal: GIS_SIGNAL.ASSESSMENT_PENDING,
+      fundamentalEligible: false,
+      winnerPortfolioEligible: false,
+      reason: 'INVALID_SNAPSHOT',
       ruleVersion: GIS_VERSION,
     }
   }
