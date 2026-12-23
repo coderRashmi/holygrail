@@ -76,3 +76,16 @@ test('Action requires three ordered scored comments and the recorded stage',()=>
  for(const bad of [valid+'|Extra sentence.',valid.replace('Ownership','Market'),valid.replace('Advancing','Basing'),valid.replace('Stage 2 (Advancing)','S2'),valid.replace('(3/5)',''),valid.replace('Example','Shaktimaan')])
   assert.throws(()=>validateAction(4,bad,'S2'))
 })
+
+test('all seven MACHINE commands preserve every unrelated field and ignore extra payloads',()=>{
+ const prior={format:'TTI-V1',period:'Q2 FY 2027',date:'2026-12-16',weekly:{stage:'S2'},machine:Array.from({length:7},()=>[2,'Existing evidence','a']),sources:{a:['Report','https://example.org']},plugs:{A1:['Live']},business:[[2]],cylinders:[[3,4]],note:'Keep'}
+ const snapshot=structuredClone(prior)
+ for(const [i,dimension] of [...'MACHINE'].entries()){
+  const comment=dimension==='A'?exampleAction(3):'Sales rose 8%.|Costs fell 4%.|Orders rose 7%.'
+  const next=machineRevision(prior,{dimension,period:prior.period,priorDate:prior.date,before:prior.machine[i],rating:3,comment,sourceIds:'a',plugs:{},business:[],machine:[],note:'Replace'})
+  const expected=structuredClone(snapshot)
+  expected.machine[i]=[3,comment,'a']
+  assert.deepEqual(next,expected)
+  assert.deepEqual(prior,snapshot)
+ }
+})

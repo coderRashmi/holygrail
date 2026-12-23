@@ -9,7 +9,7 @@ output{display:block;font-weight:bold;margin:1rem 0}</style>
 <a href="/">FreedomBits staging</a><h1>Review MACHINE Action</h1>
 <label>Company <select id="ticker"></select></label> <button id="load">Read saved assessment</button>
 <output id="status">Checking locked selection…</output><pre id="prior"></pre>
-<details><summary>Research evidence and sources</summary><pre id="facts"></pre></details>
+<details><summary>Research evidence and sources</summary><button disabled id="evidence">Load supporting research</button><pre id="facts"></pre></details>
 <label>Three comments with scores, separated by |<textarea id="comments" rows="7"></textarea></label>
 <label>Action / 5 <input id="rating" type="number" min="0" max="5"></label>
 <label>Source IDs <input id="ids" size="12"></label>
@@ -37,7 +37,7 @@ const dimension=company=>call('get_machine_dimension',{company,dimension:'A'})
 let lock,current
 function clear(){
  current=null
- save.disabled=true
+ el('evidence').disabled=save.disabled=true
  for(const id of ['prior','facts'])el(id).textContent=''
  for(const id of ['comments','ids','rating'])el(id).value=''
  statusLine.textContent='Read the selected company first.'
@@ -58,35 +58,38 @@ el('compare').onclick=async()=>{
  el('compare').disabled=false
 }
 async function run(fn){
- load.disabled=ticker.disabled=save.disabled=true
+ el('evidence').disabled=load.disabled=ticker.disabled=save.disabled=true
  try{await fn()}catch(error){current=null;statusLine.textContent=error.message+' — re-read before any further action.'}
- finally{load.disabled=ticker.disabled=false;save.disabled=!current}
+ finally{load.disabled=ticker.disabled=false;el('evidence').disabled=save.disabled=!current}
 }
 load.onclick=()=>run(async()=>{
  clear()
  const key=ticker.value
  if(!lock.universe.includes(key))throw Error('Outside selection')
- const data=await report(key)
- const row=await dimension(data.ticker)
- if(!same(row.before,data.machine[1])||row.ticker.toUpperCase().replace(/[^A-Z0-9]/g,'')!==key)throw Error('Check company identity or row')
- el('prior').textContent=JSON.stringify({company:data.company,...row,weekly:data.weekly})
- el('facts').textContent=JSON.stringify({business:data.business,cylinders:data.cylinders,plugs:data.plugs,note:data.note})
- current={key,data,row}
+ const row=await dimension(key)
+ if(row.dimension!=='A'||row.ticker.toUpperCase().replace(/[^A-Z0-9]/g,'')!==key||!row.weekly)throw Error('Check company identity or row')
+ el('prior').textContent=JSON.stringify(row)
+ current={key,row}
  statusLine.textContent='Loaded '+key+' · MACHINE '+row.machineScore+'/10'
 })
+el('evidence').onclick=()=>run(async()=>{
+ const {key,row}=current
+ const data=await report(key)
+ if(!same(row.before,data.machine[1])||data.ticker!==row.ticker||!same(row.weekly,data.weekly))throw Error('Refresh Action')
+ el('facts').textContent=JSON.stringify({business:data.business,cylinders:data.cylinders,plugs:data.plugs,note:data.note})
+})
 save.onclick=()=>run(async()=>{
- const {key,data,row}=current
- const args={company:row.ticker,dimension:'A',period:row.period,priorDate:row.priorDate,before:row.before,
+ const {key,row}=current
+ const args={company:row.ticker,beforeWeekly:row.weekly,dimension:'A',period:row.period,priorDate:row.priorDate,before:row.before,
  rating:el('rating').valueAsNumber,comment:el('comments').value.trim(),sourceIds:el('ids').value.trim()}
- if(key!==ticker.value||!same(lock,await selection())||!same(data,await report(key)))throw Error('Selection or assessment changed')
+ if(key!==ticker.value||!same(lock,await selection()))throw Error('Selection changed')
  const result=await call('update_machine_dimension',args)
- const expected=structuredClone(data)
- expected.machine[1]=[args.rating,args.comment,args.sourceIds]
- const after=await dimension(row.ticker)
- if(!same(expected,await report(key))||!same(after.before,expected.machine[1])||!same(lock,await selection())||result.machineScore!==after.machineScore)throw Error('Readback mismatch. Stop and reconcile')
+ const expected=[args.rating,args.comment,args.sourceIds]
+ const after=await dimension(key)
+ if(after.ticker!==row.ticker||after.dimension!=='A'||after.period!==row.period||!same(after.before,expected)||!same(result.row,expected)||result.machineScore!==after.machineScore)throw Error('Readback mismatch. Stop and reconcile')
  clear()
- el('audit').textContent+=JSON.stringify({ticker:row.ticker,before:row.before,after:after.before,oldTotal:row.machineScore,newTotal:after.machineScore})+'\\n'
- statusLine.textContent='Verified '+key+' · MACHINE '+after.machineScore+'/10 · other fields and selection unchanged'
+ el('audit').textContent+=JSON.stringify({ticker:row.ticker,before:row.before,after:after.before,oldTotal:result.previousScore,newTotal:after.machineScore})+'\\n'
+ statusLine.textContent='Verified '+key+' · MACHINE '+after.machineScore+'/10 · Action row checked'
 })
 run(async()=>{
  const saved=await selection()

@@ -44,3 +44,21 @@ The managed hosting configuration remains intact. The source contains tracked re
 ## Independent Cloudflare D1 staging
 
 The external target has its own entrypoint and an isolated D1 adapter; existing managed-Site R2 behavior remains available. See [Cloudflare staging](CLOUDFLARE-STAGING.md) for the private deployment process, quotas, authentication boundary and migration gates. The D1 table preserves the existing JSON documents; normalized SQL projections are a later optional change.
+
+## Staging baseline and change scope
+
+The verified staging baseline is commit `8135624d8e165e448d9372ef669f4c0753551bf6` (local tag `staging-action-baseline-8135624`). All 53 Action reports passed the archived comparison. The selection contained 14 Winners. This code reference contains no private data and does not restore D1.
+
+For routine edits use the smallest existing operation. Check the affected record and its dependent values. Run automated repository tests, build and validation before delivery. Keep manual full-universe comparisons for migrations, broad reassessments, cross-record changes or investigation of a failed check.
+
+| Change | Operation | Verify |
+| --- | --- | --- |
+| One MACHINE row | get_machine_dimension then update_machine_dimension | Exact row, evidence IDs and recalculated MACHINE total |
+| Spark evidence | Existing scoped Spark services in src/server/services | Target codes and dependent counts |
+| Debt review | normalizeDebt | Debt row, review metadata and dependent cylinder score |
+| Weekly technical data | Weekly storage service | Target symbols and dated readings |
+| Presentation only | UI module | Affected view and controls, no assessment writes |
+
+For Action, echo the returned weekly snapshot as beforeWeekly along with period, priorDate and before. An identical revision without new sources returns changed=false and writes nothing. A changed row or weekly snapshot requires a fresh read. After an ambiguous failure read the target before retrying. Preserve separate alias evidence. Storage still archives and conditionally replaces JSON objects and verifies their bytes. Multiple alias writes are not a single transaction.
+
+The staging Action page uses one request to load a row and three to save (selection check, update, row readback), compared with two and six at baseline. Initial selection loading is separate. Supporting research is opt-in. The archive comparison runs only on explicit request. These counts measure browser requests, excluding D1 operations and latency. Run `node compose.mjs` then `node scripts/machine-update.test.mjs` for the isolated contract test. Never send a full report for a field edit. Add a validated domain command and preservation tests first when no scoped operation exists.

@@ -30,3 +30,44 @@ assert.equal([...map.keys()].filter(k=>k.startsWith('review-history/')).length,1
 assert((await call('update_machine_dimension',patch)).isError)
 assert.equal([...map.keys()].filter(k=>k.startsWith('review-history/')).length,1)
 console.log('PASS: authenticated narrow MACHINE revision, archive, alias consistency, stale write rejection and unchanged other sections')
+
+const fresh=JSON.parse((await call('get_machine_dimension',{company:'EXAMPLE',dimension:'A'})).content[0].text)
+assert.deepEqual(fresh.weekly,draft.weekly)
+const repeat={...patch,before:fresh.before,beforeWeekly:fresh.weekly}
+assert((await call('update_machine_dimension',{...repeat,beforeWeekly:{...fresh.weekly,weeks:99}})).isError)
+assert.equal(JSON.parse((await call('update_machine_dimension',repeat)).content[0].text).changed,false)
+assert.equal([...map.keys()].filter(k=>k.startsWith('review-history/')).length,1)
+
+// Exercise the same page script against a disposable store. Count browser
+// requests independently of network timing or the number of locked companies.
+const {actionReview}=await import('../src/hosting/action-review.mjs')
+const controls=new Map(),requests=[]
+const document={getElementById(id){
+ if(!controls.has(id))controls.set(id,{value:'',textContent:'',add(){}})
+ return controls.get(id)
+}}
+const field=id=>document.getElementById(id)
+async function request(path,{body}){
+ assert.equal(path,'/mcp')
+ const {params:{name,arguments:args}}=JSON.parse(body)
+ requests.push(name==='assessment_guide'?args.company:name)
+ const result=args.company==='Research selections'
+  ?{content:[{text:JSON.stringify({universe:['EXAMPLE',...Array.from({length:52},(_,i)=>'T'+i)],winners:Array(14).fill(0)})}]}
+  :await call(name,args)
+ return Response.json({result})
+}
+const script=actionReview.split('<script>')[1].split('</script>')[0]
+new Function('document','fetch','Option',script)(document,request,class {})
+await new Promise(resolve=>setImmediate(resolve))
+assert.deepEqual(requests.splice(0),['Research selections'])
+field('ticker').value='EXAMPLE'
+await field('load').onclick()
+assert.deepEqual(requests.splice(0),['get_machine_dimension'])
+field('comments').value=exampleAction(3)
+field('rating').valueAsNumber=3
+field('ids').value='d'
+await field('save').onclick()
+assert.match(field('status').textContent,/^Verified EXAMPLE/)
+assert.deepEqual(requests,['Research selections','update_machine_dimension','get_machine_dimension'])
+assert.deepEqual(await (await env.BUCKET.get('u/EXAMPLE.json')).json(),{...after,machine:after.machine.map((r,i)=>i===1?[3,exampleAction(3),'d']:r)})
+console.log('PASS: Action load 1 call, save 3 calls, no full report or universe audit')
