@@ -47,7 +47,9 @@ The external target has its own entrypoint and an isolated D1 adapter; existing 
 
 ## Staging baseline and change scope
 
-The current accepted baseline is commit `0c02bade60cc1e6b2d670f012315951f93306a82` (tag `task-001-dhanvantari-branding`). Task 001 branding changes — lotus logo, Dhanvantari typography, MCP tool description — approved by product owner on 2026-12-23 and merged into `feature/winner-v2-preview`. Deployed to staging at `https://freedombits-staging.dhanvantari.workers.dev`.
+The current accepted baseline is merge commit `0aea893f8ee9f3dd39328951dc179bf5e3452ee4` (Task 002A — Navigation Simplification). Accepted by product manager 2026-12-23. Merged into `feature/winner-v2-preview` via PR #7. Changes: Portfolio Universe tile (6th), single Winner Portfolio nav entry, check.mjs tile count updated to 6. Task 002B (UI Refinement, PR #8, branch `feature/ui-refinement`) is based on this commit and awaits product owner acceptance before merge.
+
+Task 001 accepted baseline: commit `0c02bade60cc1e6b2d670f012315951f93306a82` (tag `task-001-dhanvantari-branding`). Branding changes approved by product owner 2026-12-23. Deployed to staging at `https://freedombits-staging.dhanvantari.workers.dev`.
 
 The prior verified Action baseline is commit `8135624d8e165e448d9372ef669f4c0753551bf6` (tag `staging-action-baseline-8135624`). All 53 Action reports passed the archived comparison. The selection contained 14 Winners. This code reference contains no private data and does not restore D1.
 
