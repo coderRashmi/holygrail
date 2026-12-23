@@ -47,7 +47,9 @@ The external target has its own entrypoint and an isolated D1 adapter; existing 
 
 ## Staging baseline and change scope
 
-The current accepted baseline is merge commit `0aea893f8ee9f3dd39328951dc179bf5e3452ee4` (Task 002A — Navigation Simplification). Accepted by product manager 2026-12-23. Merged into `feature/winner-v2-preview` via PR #7. Changes: Portfolio Universe tile (6th), single Winner Portfolio nav entry, check.mjs tile count updated to 6. Task 002B (UI Refinement, PR #8, branch `feature/ui-refinement`) is based on this commit and awaits product owner acceptance before merge.
+The current accepted baseline is merge commit `062e65d896400732a2e21bbcafb76602c5600159` (Task 002B — Overall Application UI Refinement). Accepted by product manager and product owner 2026-12-23. Merged into `feature/winner-v2-preview` via PR #8. Changes: compact sticky header; collapsible search; six sector tiles in one row; sector display rename (Healthcare & Chemicals, Technology); navigation context preservation on company back-navigation; mobile single-row header with Trophy/Search/Info icons; mobile 3×2 sector grid. Files changed: `src/ui/index.html`, `src/ui/styles/dashboard.css`, `src/ui/bootstrap.js`, `src/ui/portfolio/rank-controller.js`, `src/ui/portfolio/state.js`, `src/domain/portfolio/sectors.js` (display labels only), `scripts/check.mjs`, `docs/ARCHITECTURE.md`. No scoring algorithms, server code, database schema, or infrastructure altered. Deferred non-blocking technical debt: mobile grid visual refinement, minor navigation context improvements, minor search-panel interaction improvements. Dhanvantari is a BI engine; consumer mobile polish explicitly deferred.
+
+Task 002A accepted baseline: merge commit `0aea893f8ee9f3dd39328951dc179bf5e3452ee4` (Task 002A — Navigation Simplification). Accepted by product manager 2026-12-23. Merged into `feature/winner-v2-preview` via PR #7.
 
 Task 001 accepted baseline: commit `0c02bade60cc1e6b2d670f012315951f93306a82` (tag `task-001-dhanvantari-branding`). Branding changes approved by product owner 2026-12-23. Deployed to staging at `https://freedombits-staging.dhanvantari.workers.dev`.
 
