@@ -95,7 +95,7 @@ main>footer{font-size:13px;text-align:center;margin:32px 0 12px}
  #sectorTabs{gap:5px}#sectorTabs a{padding:9px}
 }
 @media(max-width:700px){
- nav .brand{font-size:22px}nav{gap:9px}
+ nav .brand{font-size:22px}nav .brand .tagline{display:none}nav{flex-wrap:nowrap;gap:6px}
  #sectorTabs{grid-template-columns:1fr 1fr 1fr;margin-bottom:16px}
  #sectorTabs a{gap:2px;padding:8px}
  #sectorTabs strong{margin:1px 0;font-size:13px}#sectorTabs span{font-size:11px}
@@ -327,9 +327,10 @@ nav .portfolioNav{display:flex;align-items:stretch;gap:8px;margin-left:auto}
 nav .portfolioNav .superLink{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;white-space:nowrap}
 nav .portfolioNav .superLink:is(:hover,:focus-visible){background:#d9eaff}
 @media(max-width:700px){
- nav .portfolioNav{order:1;flex:1 0 100%;margin:0}
- nav .portfolioNav .superLink{flex:auto}
- nav .info{margin-left:auto}
+ .superLinkText{display:none}
+ nav .portfolioNav{order:0;flex:none;margin-left:auto}
+ nav .portfolioNav .superLink{flex:none;padding:0;min-width:40px;width:40px;height:40px;border-radius:50%;border:0;background:none;font-size:20px}
+ .searchIcon{border:0}nav .info{margin-left:0;width:40px;height:40px}
 }
 .portfolioNav,.dhFilters{display:flex;flex-wrap:wrap;gap:8px}
 .dhFilters{margin:18px 0}
