@@ -189,12 +189,12 @@ function renderWinners(visible, q) {
   return '<tr>' + iprCell + companyCell + sectorCell + capCell + bqCell + bpCell + catalystsCell + battrCell + pulseCol + '</tr>'
  }).join('')
 
- const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p><b>Growth</b> companies meet the core Business Quality and Performance thresholds with confirmed Stage 2. Companies are ranked by investment priority within this bucket (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
+ const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p>Eligible companies meet Business Quality (MACHINE ≥ 6) and Business Performance (Four Cylinders ≥ 6) thresholds with confirmed Stage 2. Companies are ranked by investment priority (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
 
  const emptyRow = filtered.length === 0
-  ? '<tr><td colspan="9" style="text-align:center;padding:16px">' + (growthRows.length ? 'No matches.' : 'No Growth companies in this period.') + '</td></tr>'
+  ? '<tr><td colspan="9" style="text-align:center;padding:16px">' + (growthRows.length ? 'No matches.' : 'No eligible companies in this period.') + '</td></tr>'
   : ''
- $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Growth Portfolio <span>' + eligible + '</span></h3></header>' +
+ $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Winner Portfolio <span>' + eligible + '</span></h3></header>' +
   '<div tabindex="0"><table><thead><tr>' + headers + '</tr></thead><tbody>' + rows + emptyRow + '</tbody></table></div>' +
   '</section>'
 }

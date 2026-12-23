@@ -29,7 +29,7 @@ const nonEligibleRows=Array.from({length:3},(_,i)=>({
 // Test 1: Single portfolio renders table — no tabs, Growth Portfolio header, IPR column present
 const html=ctx.render([...growthRows,...nonEligibleRows])
 assert.ok(!html.includes('winTabs'),'single portfolio must not contain tab structure')
-assert.ok(html.includes('Growth Portfolio'),'should show Growth Portfolio header')
+assert.ok(html.includes('Winner Portfolio'),'should show Winner Portfolio header')
 assert.ok(html.includes('IPR'),'should show IPR column header')
 assert.ok(html.includes('<td>1</td>'),'IPR 1 must appear in ranked table')
 assert.ok(!html.includes('winScore'),'old winScore elements must not appear')
@@ -37,9 +37,9 @@ assert.ok(!html.includes('winPending'),'no pending message in single portfolio')
 
 // Test 2: buildGrowthPortfolio only includes winnerPortfolioEligible rows
 const htmlGrowthOnly=ctx.render(growthRows)
-assert.ok(htmlGrowthOnly.includes('Growth Portfolio'),'Growth Portfolio present for eligible rows')
+assert.ok(htmlGrowthOnly.includes('Winner Portfolio'),'Winner Portfolio present for eligible rows')
 const htmlNonEligible=ctx.render(nonEligibleRows)
-assert.ok(htmlNonEligible.includes('No Growth companies in this period.'),'non-eligible rows produce empty state')
+assert.ok(htmlNonEligible.includes('No eligible companies in this period.'),'non-eligible rows produce empty state')
 
 // Test 3: Empty savedRows renders without crash and shows no-companies message
 const html3=ctx.render([])
@@ -105,4 +105,34 @@ for(let rank=1;rank<=5;rank++){
  assert.ok(html11.includes('<td>'+rank+'</td>'),'IPR '+rank+' must be present in html after sort by bq')
 }
 
-console.log('PASS: single-portfolio winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability')
+// --- TDD RED: data-contract (summary-format rows) & Winner Portfolio rename ---
+
+// Summary-format row helpers (matches summaryV1() + sparkSummary() output from rankings.js)
+const allCodes='MACHINE'.split('').flatMap(l=>[1,2,3].map(n=>l+n))
+const makeStatuses=(live=2,watch=1)=>Object.fromEntries(allCodes.map((c,i)=>[c,i<live?'Live':i<live+watch?'Watch':'Neutral']))
+const makeSummaryRow=(i,machineScore=8.0,fourScore=8.0,stage='S2')=>({
+ format:'TTI-V1',ticker:'S'+i,company:'Summary '+i,sector:i%5,key:'S'+i,
+ bucket:'Industry '+(i%3),weekly:{stage},
+ score:[fourScore,machineScore,null,2],
+ businessRank:150+i,quarterCap:['Large','Mid','Small'][i%3],complete:true,
+ spark:{key:'S'+i,counts:[2,1,0],neutral:18,statuses:makeStatuses(2,1)},
+})
+
+// Test 12 (RED — data-contract): Summary-format TTI-V1 rows must work with classifyFromRecord.
+// rankings.js produces summary rows (score[] + spark.statuses) — classifyFromRecord must accept them.
+const summaryRows=Array.from({length:3},(_,i)=>makeSummaryRow(i))
+const html12=ctx.render(summaryRows)
+assert.ok(!html12.includes('No eligible companies'),'summary-format TTI-V1 rows with machine>=6, four>=6, S2 must yield eligible companies (data-contract fix)')
+assert.ok(html12.includes('<td>1</td>'),'summary-format rows must show IPR=1 when eligible')
+
+// Test 13: Winner Portfolio section header — obsolete "Growth Portfolio" label must not appear.
+const html13=ctx.render(growthRows)
+assert.ok(html13.includes('Winner Portfolio'),'section header must say Winner Portfolio')
+assert.ok(!html13.includes('Growth Portfolio'),'Growth Portfolio label must be removed from section header')
+
+// Test 14: Non-eligible summary-format rows (machine < 6) must NOT appear in Winner Portfolio.
+const lowMachineSummary=Array.from({length:2},(_,i)=>makeSummaryRow(i,4.0,4.0,'S2'))
+const html14=ctx.render(lowMachineSummary)
+assert.ok(html14.includes('No eligible companies'),'summary-format rows below threshold must produce empty state')
+
+console.log('PASS: single-portfolio winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, summary-format data-contract, Winner Portfolio header')

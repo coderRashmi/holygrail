@@ -25,10 +25,13 @@ function _normStatus(raw) {
 export function sparkRowsFromRecord(v) {
   // Multi-source merge: ap (actionReview) is most recent and wins.
   // sparkSupplement takes priority over base plugs per spark-status.js freeze behavior.
-  const bp = (v && v.format === 'TTI-V1' ? v.plugs : v && v.plugs) || {}
+  // sf: summary-format fallback — spark.statuses from sparkSummary() on summary rows
+  // (rankings.js attaches spark.statuses when full plugs are not in the summary row).
+  const sf = (v && v.spark && v.spark.statuses) || {}
+  const bp = (v && v.plugs) || {}
   const sp = (v && v.sparkSupplement && v.sparkSupplement.plugs) || {}
   const ap = (v && v.actionReview && v.actionReview.plugs) || {}
-  const src = { ...bp, ...sp, ...ap }
+  const src = { ...sf, ...bp, ...sp, ...ap }
   return _ADAPTER_CODES.map(code => {
     const item = src[code]
     const status = _normStatus(Array.isArray(item) ? item[0] : item)

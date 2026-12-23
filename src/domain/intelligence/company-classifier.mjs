@@ -24,8 +24,14 @@ export function classifyFromRecord(v, options = {}) {
     }
   }
   const ticker = (v.research && v.research.ticker) || v.ticker || null
-  const machine = Array.isArray(v.machine) && v.machine.length === 7 ? machineTotal(v.machine, pilotWeights) : NaN
-  const cylinders = Array.isArray(v.cylinders) && v.cylinders.length >= 1 ? cylinderScore(v.cylinders) : NaN
+  // Prefer raw arrays (full assessment). Fall back to pre-computed totals in score[] (summary rows
+  // from rankings.js summaryV1 — score[1]=machineTotal, score[0]=cylinderScore).
+  const machine = Array.isArray(v.machine) && v.machine.length === 7
+    ? machineTotal(v.machine, pilotWeights)
+    : (Array.isArray(v.score) && Number.isFinite(v.score[1]) ? v.score[1] : NaN)
+  const cylinders = Array.isArray(v.cylinders) && v.cylinders.length >= 1
+    ? cylinderScore(v.cylinders)
+    : (Array.isArray(v.score) && Number.isFinite(v.score[0]) ? v.score[0] : NaN)
   const stage = options.stage !== undefined ? options.stage : (v.weekly && v.weekly.stage) || null
   const rows = sparkRowsFromRecord(v)
   const snap = intelligenceSnapshot({ ticker, machine, cylinders }, rows)
