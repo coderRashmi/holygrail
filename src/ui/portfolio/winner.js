@@ -1,6 +1,7 @@
 // winner.js — single consolidated Winner Portfolio per PM spec 8003417191
-// classifyFromRecord, rankByIPS: available in bundle scope (inlined from shared modules)
-// snapshot, capOf, sectors, companyLink, esc, momentumBar, normalize: bundle globals
+// Classification is computed server-side (rankings.js). Each row carries r.intel{} with
+// winnerPortfolioEligible, ips, machineScore, cylinderScore. rankByIPS, snapshot, capOf,
+// sectors, companyLink, esc, momentumBar, normalize: bundle globals.
 
 // Compatibility shim: monthly-view.js dhanRows calls winnerSelection(rows).ranked
 // selectWinners, selectionLock, lockedRows are from selection-engine.mjs and state.js (bundle scope)
@@ -23,20 +24,18 @@ function sortWinner(col) {
 function buildGrowthPortfolio() {
  const result = []
  for (const r of savedRows) {
-  const stage = snapshot(r)?.stage || null
-  const cls = classifyFromRecord(r, { stage })
-  if (!cls.winnerPortfolioEligible) continue
+  const intel = r.intel || {}
+  if (!intel.winnerPortfolioEligible) continue
   result.push({
    ...r,
    ticker: (r.research && r.research.ticker) || r.ticker || '',
-   company: r.research?.name || r.ticker || '',
+   company: r.company || r.ticker || '',
    sectorName: sectors[r.sector] || '',
    cap: capOf(r),
-   stage,
-   machine: cls.snapshot?.machine ?? null,
-   four: cls.snapshot?.cylinders ?? null,
-   ips: cls.ips,
-   snapshot: cls.snapshot,
+   stage: snapshot(r)?.stage || null,
+   machine: intel.machineScore,
+   four: intel.cylinderScore,
+   ips: intel.ips,
   })
  }
  return rankByIPS(result)

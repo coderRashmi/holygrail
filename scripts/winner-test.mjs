@@ -5,25 +5,23 @@ const nodes={},document={getElementById:id=>nodes[id]??={innerHTML:'',textConten
 // Inject helper returning rendered HTML and exposed globals for sort state and rolling month helpers
 const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,rollingMonths:_winnerRollingMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{}}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
 
-// Build Growth-eligible rows: machine (7 dims × [4]) → score=8, cylinders (4 × [4,4]) → score=8, stage=S2
-const makeMachine=()=>Array.from({length:7},()=>[4])
-const makeCylinders=()=>Array.from({length:4},()=>[4,4])
-const makePlug=(overrides={})=>Object.fromEntries('MACHINE'.split('').flatMap(l=>[1,2,3].map(n=>l+n)).map(c=>[c,[overrides[c]||'Neutral']]))
+// Server-projection format rows: rankings.js computes intel server-side from full v.
+// Fixtures match the compact projection contract: score[], spark{counts,statuses?}, intel{}.
+// No raw machine[]/cylinders[]/plugs{} — those are stripped by summaryV1 and never reach client.
 
 const growthRows=Array.from({length:5},(_,i)=>({
  complete:true,ticker:'G'+i,company:'Growth '+i,sector:i%5,key:'G'+i,
  bucket:'Industry '+(i%3),weekly:{stage:'S2'},
- machine:makeMachine(),cylinders:makeCylinders(),
- plugs:makePlug({M1:'Live',M2:'Watch'}),
- businessRank:100+i,quarterCap:['Large','Mid','Small'][i%3],
- spark:{key:'G'+i,counts:[1,0,0],neutral:20,net:1},
+ score:[8.0,8.0,null,2],businessRank:100+i,quarterCap:['Large','Mid','Small'][i%3],
+ spark:{key:'G'+i,counts:[1,0,0],neutral:20},
+ intel:{winnerPortfolioEligible:true,ips:8.0,reason:'GROWTH',machineScore:8.0,cylinderScore:8.0},
 }))
 const nonEligibleRows=Array.from({length:3},(_,i)=>({
  complete:true,ticker:'T'+i,company:'Turn '+i,sector:i%5,key:'T'+i,
  bucket:'Industry '+(i%3),weekly:{stage:'S2'},
- machine:Array.from({length:7},()=>[2]),cylinders:Array.from({length:4},()=>[2,2]),
- plugs:makePlug(),businessRank:200+i,quarterCap:['Large','Mid','Small'][i%3],
- spark:{key:'T'+i,counts:[0,0,0],neutral:21,net:0},
+ score:[4.0,4.0,null,0],businessRank:200+i,quarterCap:['Large','Mid','Small'][i%3],
+ spark:{key:'T'+i,counts:[0,0,0],neutral:21},
+ intel:{winnerPortfolioEligible:false,ips:1.0,reason:'TURNAROUND_CANDIDATE_PENDING',machineScore:4.0,cylinderScore:4.0},
 }))
 
 // Test 1: Single portfolio renders table — no tabs, Growth Portfolio header, IPR column present
@@ -105,34 +103,40 @@ for(let rank=1;rank<=5;rank++){
  assert.ok(html11.includes('<td>'+rank+'</td>'),'IPR '+rank+' must be present in html after sort by bq')
 }
 
-// --- TDD RED: data-contract (summary-format rows) & Winner Portfolio rename ---
+// --- Server→client projection contract tests ---
+// Server-projection rows carry pre-computed intel{} — no raw machine[]/cylinders[]/plugs{}.
+// winner.js MUST read r.intel.*, never re-run classifyFromRecord on client.
 
-// Summary-format row helpers (matches summaryV1() + sparkSummary() output from rankings.js)
-const allCodes='MACHINE'.split('').flatMap(l=>[1,2,3].map(n=>l+n))
-const makeStatuses=(live=2,watch=1)=>Object.fromEntries(allCodes.map((c,i)=>[c,i<live?'Live':i<live+watch?'Watch':'Neutral']))
+// makeSummaryRow: canonical server projection row (summaryV1 + intel from server-side classifyFromRecord)
 const makeSummaryRow=(i,machineScore=8.0,fourScore=8.0,stage='S2')=>({
  format:'TTI-V1',ticker:'S'+i,company:'Summary '+i,sector:i%5,key:'S'+i,
  bucket:'Industry '+(i%3),weekly:{stage},
  score:[fourScore,machineScore,null,2],
  businessRank:150+i,quarterCap:['Large','Mid','Small'][i%3],complete:true,
- spark:{key:'S'+i,counts:[2,1,0],neutral:18,statuses:makeStatuses(2,1)},
+ spark:{key:'S'+i,counts:[2,1,0],neutral:18},
+ intel:{
+  winnerPortfolioEligible:machineScore>=6&&fourScore>=6&&stage==='S2',
+  ips:8.0,reason:machineScore>=6&&fourScore>=6?'GROWTH':'TURNAROUND_CANDIDATE_PENDING',
+  machineScore,cylinderScore:fourScore,
+ },
 })
 
-// Test 12 (RED — data-contract): Summary-format TTI-V1 rows must work with classifyFromRecord.
-// rankings.js produces summary rows (score[] + spark.statuses) — classifyFromRecord must accept them.
-const summaryRows=Array.from({length:3},(_,i)=>makeSummaryRow(i))
-const html12=ctx.render(summaryRows)
-assert.ok(!html12.includes('No eligible companies'),'summary-format TTI-V1 rows with machine>=6, four>=6, S2 must yield eligible companies (data-contract fix)')
-assert.ok(html12.includes('<td>1</td>'),'summary-format rows must show IPR=1 when eligible')
+// Test 12: Server projection rows (intel.winnerPortfolioEligible:true, no raw plugs) must appear in portfolio.
+// Before fix: classifyFromRecord on row without plugs returns INCOMPLETE_SPARK_DATA → empty
+// After fix: winner.js reads r.intel.winnerPortfolioEligible → eligible
+const projectionRows=Array.from({length:3},(_,i)=>makeSummaryRow(i))
+const html12=ctx.render(projectionRows)
+assert.ok(!html12.includes('No eligible companies'),'server projection rows with intel.winnerPortfolioEligible:true must yield eligible companies')
+assert.ok(html12.includes('<td>1</td>'),'server projection rows must show IPR=1 when eligible')
 
 // Test 13: Winner Portfolio section header — obsolete "Growth Portfolio" label must not appear.
 const html13=ctx.render(growthRows)
 assert.ok(html13.includes('Winner Portfolio'),'section header must say Winner Portfolio')
 assert.ok(!html13.includes('Growth Portfolio'),'Growth Portfolio label must be removed from section header')
 
-// Test 14: Non-eligible summary-format rows (machine < 6) must NOT appear in Winner Portfolio.
-const lowMachineSummary=Array.from({length:2},(_,i)=>makeSummaryRow(i,4.0,4.0,'S2'))
-const html14=ctx.render(lowMachineSummary)
-assert.ok(html14.includes('No eligible companies'),'summary-format rows below threshold must produce empty state')
+// Test 14: Projection rows with low scores (intel.winnerPortfolioEligible:false) produce empty state.
+const lowScoreRows=Array.from({length:2},(_,i)=>makeSummaryRow(i,4.0,4.0,'S2'))
+const html14=ctx.render(lowScoreRows)
+assert.ok(html14.includes('No eligible companies'),'projection rows with winnerPortfolioEligible:false produce empty state')
 
-console.log('PASS: single-portfolio winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, summary-format data-contract, Winner Portfolio header')
+console.log('PASS: winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header')
