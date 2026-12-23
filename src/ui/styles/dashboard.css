@@ -294,9 +294,14 @@ nav .info{margin-left:0}
 .pDot.green{background:#129659}.pDot.blue{background:#416bff}.pDot.red{background:#dd3945}
 .pDot.blank{background:transparent}
 .pLbls{display:flex;justify-content:space-evenly;margin-top:3px}
-.pLbl{font-size:10px;color:#8aabbf;font-variant-numeric:tabular-nums;width:9px;text-align:center}
+.pLbl{font-size:10px;color:#8aabbf;font-variant-numeric:tabular-nums;min-width:24px;text-align:center}
 .pulse button{background:none;border:none;padding:2px 0;cursor:pointer;display:flex;justify-content:space-evenly;width:100%}
 .pulse button .pDot{margin:0 2px}
+/* Pulse header month labels — aligned with dot positions */
+.pHdrLbls{display:flex;justify-content:space-evenly;margin-top:4px}
+.pHdrLbl{font-size:9px;font-weight:400;color:#cce0ff;min-width:20px;text-align:center}
+/* Individual pulse dot buttons */
+.pDots button.pDot{background:none;border:none;padding:0;cursor:pointer;width:9px;height:9px;border-radius:50%}
 .winRules{padding:12px 16px;border:1px solid #d6e3f6;border-radius:12px;background:#f4f8fe;color:#254875}
 .winRules summary{cursor:pointer;font-weight:650}
 .winGrid{margin:18px 0 30px;border-radius:15px;overflow:hidden;border:1px solid #d1deef;scroll-margin-top:16px;background:white}
@@ -330,6 +335,27 @@ nav .info{margin-left:0}
  .winLine>:last-child{grid-column:1/-1}
  .winLine small{display:inline}
  .winLine small:before{content:' · '}
+}
+
+/* Winner Portfolio table — compact navy/blue design matching .winLine visual language */
+.winGrid>div{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.winGrid table{width:100%;table-layout:fixed;border-collapse:collapse;min-width:600px}
+.winGrid thead th{background:linear-gradient(105deg,#0e345f,#1a4b82);color:#fff;font-size:12px;font-weight:700;padding:9px 6px;text-align:center;vertical-align:bottom;cursor:pointer;user-select:none;white-space:nowrap}
+.winGrid thead th strong{display:block;font-size:13px;font-weight:700}
+.winGrid thead th .method{display:block;font-size:10px;font-weight:400;color:#cce0ff}
+.winGrid tbody tr{background:linear-gradient(105deg,#eaf3ff,#f7faff);color:#19395f;font-size:14px}
+.winGrid tbody tr:nth-child(even){background:linear-gradient(105deg,#f6f9fe,#fff)}
+.winGrid tbody tr:hover{background:#e1efff}
+.winGrid td{padding:8px 6px;vertical-align:middle;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winGrid td:first-child{text-align:center;font-variant-numeric:tabular-nums;font-weight:700;color:#124887}
+.winGrid td a{font-weight:700;color:#103f77;text-decoration:none}
+.winGrid td a:hover{text-decoration:underline}
+.winGrid td small{display:block;color:#506984;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winGrid .wSector{text-align:center;white-space:nowrap}
+.winGrid td.missing{text-align:center;color:#99adc4}
+.winGrid .pulse{overflow:visible;white-space:normal}
+@media(max-width:768px){
+ .winGrid>div{margin:0 -1px}
 }
 
 nav .portfolioNav{display:flex;align-items:stretch;gap:8px;margin-left:auto}

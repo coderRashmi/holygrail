@@ -3,6 +3,16 @@
 // winnerPortfolioEligible, ips, machineScore, cylinderScore. rankByIPS, snapshot, capOf,
 // sectors, companyLink, esc, momentumBar, normalize: bundle globals.
 
+function shortSector(s) {
+ if (!s) return '—'
+ if (/^Consumption/.test(s)) return 'Cons.'
+ if (/^Industrial/.test(s)) return 'Ind.'
+ if (/^Healthcare/.test(s)) return 'Health.'
+ if (/^Technolog/.test(s)) return 'Tech.'
+ if (/^Financial/.test(s)) return 'Fin.'
+ return s.slice(0, 7)
+}
+
 // Compatibility shim: monthly-view.js dhanRows calls winnerSelection(rows).ranked
 // selectWinners, selectionLock, lockedRows are from selection-engine.mjs and state.js (bundle scope)
 function winnerSelection(rows) {
@@ -109,34 +119,31 @@ function pulseCell(r) {
  const ticker = r.ticker
  const months = _winnerRollingMonths()
  const dotColors = { Add: 'green', Hold: 'blue', Exit: 'red' }
- const dotHtml = months.map(m => {
+ const weekly = typeof snapshot === 'function' ? snapshot(r) : null
+ const weeksLine = weekly?.weeks != null ? ' · ' + weekly.weeks + ' wks S2' + (weekly.manual ? ' (manual)' : '') : ''
+
+ // Each month: individual dot button (if signal) or blank span
+ const dots = months.map(m => {
   const sig = _getMonthSig(m.key, ticker)
-  if (!sig || !sig.status || sig.status === 'Pending') return '<span class="pDot blank" title="' + m.label + '"></span>'
+  if (!sig || !sig.status || sig.status === 'Pending') {
+   return '<span class="pDot blank" title="' + m.label + '"></span>'
+  }
   const cls = dotColors[sig.status] || 'grey'
-  return '<span class="pDot ' + cls + '" title="' + m.label + ' · ' + esc(sig.status) + '"></span>'
+  return '<button class="pDot ' + cls + '" data-month="' + m.key + '" onclick="togglePulse(this)" aria-label="' + esc(ticker) + ' ' + m.label + ' · ' + esc(sig.status) + '" aria-expanded="false"></button>'
  }).join('')
- // Build month labels row
- const labelsHtml = months.map(m => '<span class="pLbl">' + m.label + '</span>').join('')
- // Expandable detail — only show for the latest month that has a signal
- let detailHtml = ''
- for (let i = months.length - 1; i >= 0; i--) {
-  const m = months[i]
+
+ // Per-month detail panels (one per valid signal)
+ const panels = months.map(m => {
   const sig = _getMonthSig(m.key, ticker)
-  if (!sig || !sig.status || sig.status === 'Pending') continue
-  const weekly = typeof snapshot === 'function' ? snapshot(r) : null
-  const weeksLine = weekly?.weeks != null ? ' · ' + weekly.weeks + ' wks S2' + (weekly.manual ? ' (manual)' : '') : ''
-  const counterThesis = sig.status === 'Exit' && r.stage === 'S2' ? '<p><small>Counter-thesis: Exit signal conflicts with Stage 2 position. Verify chart before acting.</small></p>' : ''
+  if (!sig || !sig.status || sig.status === 'Pending') return ''
   const info = sig.close
    ? '<p>₹' + sig.close.toFixed(2) + ' vs ₹' + (sig.prior ? sig.prior.toFixed(2) : '—') + ' · RSI ' + (sig.rsi ? sig.rsi.toFixed(1) : '—') + ' · RS ' + (sig.rs != null ? (100 * sig.rs).toFixed(1) + '%' : '—') + ' · ' + sig.n + ' closes' + weeksLine + '</p>'
    : ''
-  detailHtml = '<div class="dhDetail" hidden><b>' + m.label + ' ' + m.year + ' · ' + esc(ticker) + '</b>' + info + counterThesis + '<a href="' + companyLink(r) + '">Company research →</a></div>'
-  break
- }
- const hasAnySignal = months.some(m => { const s = _getMonthSig(m.key, ticker); return s && s.status && s.status !== 'Pending' })
- if (!hasAnySignal) {
-  return '<td class="pulse noSig"><div class="pDots">' + dotHtml + '</div><div class="pLbls">' + labelsHtml + '</div></td>'
- }
- return '<td class="pulse"><div class="pDots"><button onclick="toggleWinner(this)" aria-label="Pulse for ' + esc(ticker) + '">' + dotHtml + '</button></div><div class="pLbls">' + labelsHtml + '</div>' + detailHtml + '</td>'
+  const counter = sig.status === 'Exit' && r.stage === 'S2' ? '<p><small>Counter-thesis: Exit signal conflicts with Stage 2 position. Verify chart before acting.</small></p>' : ''
+  return '<div class="dhDetail" data-month="' + m.key + '" hidden><b>' + m.label + ' ' + m.year + ' · ' + esc(ticker) + '</b>' + info + counter + '<a href="' + companyLink(r) + '">Company research →</a></div>'
+ }).join('')
+
+ return '<td class="pulse"><div class="pDots">' + dots + '</div>' + panels + '</td>'
 }
 
 function renderWinners(visible, q) {
@@ -166,6 +173,11 @@ function renderWinners(visible, q) {
   if (c.sub) {
    return '<th onclick="sortWinner(\'' + c.key + '\')" style="cursor:pointer"><strong>' + c.label + '</strong><span class="method">/ ' + c.sub + arrow + '</span></th>'
   }
+  if (c.key === 'pulse') {
+   const pMonths = _winnerRollingMonths()
+   const hdrLbls = pMonths.map(m => '<span class="pHdrLbl">' + m.label + '</span>').join('')
+   return '<th onclick="sortWinner(\'pulse\')" style="cursor:pointer">Pulse' + (active ? arrow : '') + '<div class="pHdrLbls">' + hdrLbls + '</div></th>'
+  }
   return '<th onclick="sortWinner(\'' + c.key + '\')" style="cursor:pointer">' + c.label + arrow + '</th>'
  }).join('')
 
@@ -176,8 +188,8 @@ function renderWinners(visible, q) {
 
  const rows = filtered.map(r => {
   const iprCell = r.ipr !== null ? '<td>' + r.ipr + '</td>' : '<td class="missing">—</td>'
-  const companyCell = '<td><a href="' + companyLink(r) + '">' + esc(r.company) + '</a><small>' + esc(r.ticker) + '</small></td>'
-  const sectorCell = '<td>' + esc(r.sectorName || '—') + '<small>' + esc(r.bucket || '') + '</small></td>'
+  const companyCell = '<td><a href="' + companyLink(r) + '" title="' + esc(r.company) + '">' + esc(r.ticker) + '</a></td>'
+  const sectorCell = '<td class="wSector" title="' + esc(r.sectorName || '') + '">' + shortSector(r.sectorName) + '<small>' + esc(r.bucket || '') + '</small></td>'
   const capCell = '<td>' + esc(r.cap || '—') + '</td>'
   const bqCell = r.machine !== null && Number.isFinite(r.machine) ? '<td>' + r.machine.toFixed(1) + '</td>' : '<td class="missing">—</td>'
   const bpCell = r.four !== null && Number.isFinite(r.four) ? '<td>' + r.four.toFixed(1) + '</td>' : '<td class="missing">—</td>'
@@ -193,14 +205,19 @@ function renderWinners(visible, q) {
  const emptyRow = filtered.length === 0
   ? '<tr><td colspan="9" style="text-align:center;padding:16px">' + (growthRows.length ? 'No matches.' : 'No eligible companies in this period.') + '</td></tr>'
   : ''
+ const colgroup = '<colgroup><col style="width:5%"><col style="width:13%"><col style="width:10%"><col style="width:8%"><col style="width:12%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:15%"></colgroup>'
  $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Winner Portfolio <span>' + eligible + '</span></h3></header>' +
-  '<div tabindex="0"><table><thead><tr>' + headers + '</tr></thead><tbody>' + rows + emptyRow + '</tbody></table></div>' +
+  '<div tabindex="0"><table>' + colgroup + '<thead><tr>' + headers + '</tr></thead><tbody>' + rows + emptyRow + '</tbody></table></div>' +
   '</section>'
 }
 
-function toggleWinner(button) {
- const panel = button.parentElement.nextElementSibling
+function togglePulse(button) {
+ const monthKey = button.getAttribute('data-month')
+ const cell = button.closest && button.closest('.pulse')
+ if (!cell || !monthKey) return
+ const panel = cell.querySelector('.dhDetail[data-month="' + monthKey + '"]')
  if (!panel) return
+ cell.querySelectorAll('.dhDetail').forEach(p => { if (p !== panel) p.hidden = true })
  panel.hidden = !panel.hidden
  button.setAttribute('aria-expanded', String(!panel.hidden))
 }

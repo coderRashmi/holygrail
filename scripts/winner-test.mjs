@@ -139,4 +139,45 @@ const lowScoreRows=Array.from({length:2},(_,i)=>makeSummaryRow(i,4.0,4.0,'S2'))
 const html14=ctx.render(lowScoreRows)
 assert.ok(html14.includes('No eligible companies'),'projection rows with winnerPortfolioEligible:false produce empty state')
 
-console.log('PASS: winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header')
+// --- Layout regression tests (T15–T20) — written failing, fixed in winner.js / company-link.js ---
+
+// Test 15: Company cell must display ticker as link text; full company name in title attr; no duplicate <small>
+const html15=ctx.render(growthRows)
+assert.ok(html15.includes('>G0<'),'T15: company cell link text must be ticker (G0), not company name')
+assert.ok(html15.includes('title="Growth 0"'),'T15: company link must carry full company name in title attr')
+assert.ok(!html15.includes('<small>G0'),'T15: company cell must not duplicate ticker in <small>')
+
+// Test 16: Sector cell shows short abbreviation, NOT full sector name in cell text
+const sectRow=[{
+ complete:true,ticker:'INDCO',company:'Industrial Co',sector:1,key:'INDCO',
+ bucket:'Capital goods',weekly:{stage:'S2'},
+ score:[8.0,8.0,null,2],businessRank:120,quarterCap:'Large',
+ spark:{key:'INDCO',counts:[1,0,0],neutral:20},
+ intel:{winnerPortfolioEligible:true,ips:8.0,reason:'GROWTH',machineScore:8.0,cylinderScore:8.0},
+}]
+const html16=ctx.render(sectRow)
+assert.ok(!html16.includes('>Industrials<'),'T16: sector cell text must NOT be full "Industrials"')
+assert.ok(html16.includes('Ind.'),'T16: sector cell must show "Ind." abbreviation for Industrials sector')
+
+// Test 17: <colgroup> with 9 <col> elements present in rendered table
+const colCount=(html15.match(/<col\b/g)||[]).length
+assert.equal(colCount,9,'T17: table must have <colgroup> with exactly 9 <col> elements for column widths')
+
+// Test 18: Pulse <th> must contain month label spans (.pHdrLbl) — labels in header, not rows
+assert.ok(html15.includes('pHdrLbl'),'T18: Pulse <th> must contain month label elements (.pHdrLbl class)')
+
+// Test 19: Pulse data cells must NOT contain .pLbls — month labels belong in header only
+assert.ok(!html15.includes('pLbls'),'T19: Pulse data cells must not contain .pLbls — month labels are header-only')
+
+// Test 20: companyLink with sector=-1 must NOT produce sector=undefined in URL
+const badSectorRow=[{
+ complete:true,ticker:'HSCO',company:'Health Co',sector:-1,key:'HSCO',
+ bucket:'Hospitals',weekly:{stage:'S2'},
+ score:[8.0,8.0,null,2],businessRank:120,quarterCap:'Large',
+ spark:{key:'HSCO',counts:[1,0,0],neutral:20},
+ intel:{winnerPortfolioEligible:true,ips:8.0,reason:'GROWTH',machineScore:8.0,cylinderScore:8.0},
+}]
+const html20=ctx.render(badSectorRow)
+assert.ok(!html20.includes('sector=undefined'),'T20: companyLink must not produce sector=undefined for sector=-1 companies')
+
+console.log('PASS: winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions (T15-T20)')
