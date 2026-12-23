@@ -6,12 +6,12 @@
 import fs from 'node:fs'
 import { intelligenceSnapshot } from '../src/domain/intelligence/intelligence-engine.mjs'
 import { classifyCompany } from '../src/domain/intelligence/gis-engine.mjs'
+import { sparkRowsFromRecord } from '../src/domain/intelligence/spark-adapter.mjs'
 import { machineTotal, cylinderScore } from '../src/domain/assessment/scoring.mjs'
 import { pilotWeights } from '../src/domain/assessment/rule-catalog.mjs'
 
-const PLUGS = ['M1','M2','M3','A1','A2','A3','C1','C2','C3','H1','H2','H3','I1','I2','I3','N1','N2','N3','E1','E2','E3']
-const VALID = new Set(['Live','Adverse','Watch','Neutral'])
-const verdict = s => ['Both','Upcoming','Emerging'].includes(s) ? 'Watch' : ['Inactive','Expired','Unverified'].includes(s) ? 'Neutral' : s
+const dataPath = process.argv[2] || 'C:/Users/vaibh/AppData/Local/Temp/d1-company-data.json'
+const selPath = process.argv[3] || 'C:/Users/vaibh/AppData/Local/Temp/d1-selection.json'
 const norm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '')
 
 function parseD1File(path) {
@@ -24,11 +24,11 @@ function parseD1File(path) {
   return JSON.parse(lines.slice(start).join('\n'))
 }
 
-const selParsed = parseD1File('C:/Users/vaibh/AppData/Local/Temp/d1-selection.json')
+const selParsed = parseD1File(selPath)
 const selBody = JSON.parse(selParsed[0].results[0].body)
 const universe = new Set(selBody.universe)
 
-const dataParsed = parseD1File('C:/Users/vaibh/AppData/Local/Temp/d1-company-data.json')
+const dataParsed = parseD1File(dataPath)
 const allRows = dataParsed[0].results
 
 const recordMap = new Map()
@@ -38,19 +38,6 @@ for (const row of allRows) {
   const bodyTicker = norm(v.ticker || v.research?.ticker || v.company || '')
   const canonical = universe.has(keyTicker) ? keyTicker : universe.has(bodyTicker) ? bodyTicker : keyTicker
   if (universe.has(canonical) && !recordMap.has(canonical)) recordMap.set(canonical, v)
-}
-
-function sparkRows(v) {
-  const bp = v.format === 'TTI-V1' ? v.plugs : v.plugs || {}
-  const sp = v.sparkSupplement?.plugs || {}
-  const ap = v.actionReview?.plugs || {}
-  const src = { ...ap, ...bp, ...sp }
-  return PLUGS.map(code => {
-    const item = src[code]
-    if (!item) return { code, status: '' }
-    const status = verdict(item[0])
-    return { code, status: VALID.has(status) ? status : '' }
-  })
 }
 
 function computeMachine(v) {
@@ -106,7 +93,7 @@ for (const ticker of sortedUniverse) {
   // that both Task 3.1 and Task 3.2 engines consume.
   const snapshot = intelligenceSnapshot(
     { ticker, machine, cylinders },
-    sparkRows(v),
+    sparkRowsFromRecord(v),
   )
 
   const result = classifyCompany(snapshot, { stage })

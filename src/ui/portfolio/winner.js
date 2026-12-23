@@ -1,38 +1,161 @@
-// Rank the entire reviewed universe before applying any display filters.
-function winnerSelection(rows){
- return selectWinners(rows,{capOf,snapshot,sectors,selectionLock,lockedRows})
+// winner.js — two-bucket Winner Portfolio (Growth / Turnaround) per PM spec 8002136763 / 8002314932
+// classifyFromRecord, rankByIPS: available in bundle scope (inlined from shared modules)
+// snapshot, capOf, sectors, companyLink, esc, momentumBar, normalize: bundle globals
+
+// Compatibility shim: monthly-view.js dhanRows calls winnerSelection(rows).ranked
+// selectWinners, selectionLock, lockedRows are from selection-engine.mjs and state.js (bundle scope)
+function winnerSelection(rows) {
+ return selectWinners(rows, {capOf, snapshot, sectors, selectionLock, lockedRows})
 }
-function renderWinners(visible,q){
- const {ranked,winners,reserves}=winnerSelection(savedRows)
- $('pageTitle').textContent='Winner Portfolio'
- $('modes').innerHTML='<a href="#business">Portfolio Universe</a> <a href="#winner/v2">V2 preview</a> <a href="#reserves" onclick="document.getElementById(\'reserves\')?.scrollIntoView();return false">Ranked Reserves ↓</a>'
- $('selection').innerHTML=loaded?ranked.length+' reviewed S2 companies · '+winners.length+' selected · '+reserves.length+' reserves'+(selectionLock?' · Selection frozen during Spark Plug review':''):''
- if(!loaded){$('cards').innerHTML='';return}
- const reason=r=>{
-  if(!winners.length)return 'Selection pending'
-  if(selectionLock)return 'Reserve at review start'
-  const peers=winners.filter(x=>x.sector===r.sector)
-  if(peers.filter(x=>x.bucket===r.bucket).length>=2)return 'Industry limit · 2 of 2'
-  if(peers.length>=4)return 'Sector limit · 4 of 4'
-  return r.overall<=14?'Diversification rules':'Below selection cutoff'
- }
- function grid(rows,reserve){
-  const label=reserve?'Ranked Reserves':'Selected companies'
-  const matches=rows.filter(r=>visible(r)&&(!q||[r.company,r.ticker,r.symbol].some(s=>normalize(s||'').includes(q))))
-  const summary=matches.length===rows.length?rows.length:matches.length+' of '+rows.length
-  return '<section class="winGrid '+(reserve?'reserve':'primary')+'" '+(reserve?'id="reserves"':'')+'><header><h3>'+label+' <span>'+summary+'</span></h3><small>'+capSummary(rows)+'</small></header>'+
-  '<div class="winLine winLabels"><span>'+(reserve?'Reserve':'PF')+' #</span><span>Overall #</span><span>Company</span><span>Sector &amp; industry</span><span>Cap</span><span>Winner /100</span><span>'+(reserve?'Reserve reason':'Growth Catalysts')+'</span></div>'+
-  (matches.map(r=>{
-   const i=rows.indexOf(r)+1
-   return '<div class="winLine"><b>'+(reserve?'R':'')+i+'</b><span>#'+r.overall+'</span><a href="'+companyLink(r)+'">'+esc(r.company)+'</a><span>'+esc(sectors[r.sector])+'<small>'+esc(r.bucket)+'</small></span><span>'+esc(r.cap)+'</span><button class="winScore" aria-label="Score breakdown for '+esc(r.company)+'" aria-expanded="false" onclick="toggleWinner(this)">'+r.points.toFixed(2)+' ⌄</button><div>'+(reserve?reason(r):momentumBar(r.company,r.spark))+'</div></div>'+
-   '<div class="winProof" hidden>'+['MACHINE /35','Four Cylinders /30','Business Rank /20','Spark Plugs /15'].map((name,j)=>'<span>'+name+' <b>'+r.parts[j].toFixed(2)+'</b></span>').join('')+(reserve?momentumBar(r.company,r.spark):'')+'</div>'
-  }).join('')||'<p>'+(rows.length?'No matches for these filters.':'No companies in this group.')+'</p>')+'</section>'
- }
- $('cards').innerHTML='<details class="winRules"><summary>How the portfolio is selected</summary><p>The highest combined score wins across all five sectors, with 1–4 per sector, at most two per industry and at least three mid-caps and three small-caps. Only complete Stage 2 assessments with 21 classifications qualify.</p><p>MACHINE × 3.5 + Four Cylinders × 3 + Business Rank × 20/610 + Spark Plugs. Each Live adds 2.5 and each Adverse subtracts 3.75, bounded between 0 and 15. Watch and Neutral add zero. Select a score to see its components. Filters preserve overall ranks.</p></details>'+
-  (winners.length?'':'<p>No eligible set of 14 meets every constraint. All ranked companies are shown below.</p>')+grid(winners,false)+grid(reserves,true)
+
+// Module-level sort and tab state
+let winnerTab = 'Growth'
+let winnerSort = { col: 'ipr', dir: 'asc' }
+
+function switchWinnerTab(tab) {
+ winnerTab = tab
+ showRanks()
 }
-function toggleWinner(button){
- const panel=button.parentElement.nextElementSibling
- panel.hidden=!panel.hidden
- button.setAttribute('aria-expanded',String(!panel.hidden))
+
+function sortWinner(col) {
+ if (winnerSort.col === col) {
+  winnerSort.dir = winnerSort.dir === 'asc' ? 'desc' : 'asc'
+ } else {
+  winnerSort = { col, dir: 'asc' }
+ }
+ showRanks()
+}
+
+function buildGrowthPortfolio() {
+ const result = []
+ for (const r of savedRows) {
+  const stage = snapshot(r)?.stage || null
+  const cls = classifyFromRecord(r, { stage })
+  if (!cls.winnerPortfolioEligible) continue
+  result.push({
+   ...r,
+   ticker: (r.research && r.research.ticker) || r.ticker || '',
+   company: r.research?.name || r.ticker || '',
+   sectorName: sectors[r.sector] || '',
+   cap: capOf(r),
+   stage,
+   machine: cls.snapshot?.machine ?? null,
+   four: cls.snapshot?.cylinders ?? null,
+   ips: cls.ips,
+   snapshot: cls.snapshot,
+  })
+ }
+ return rankByIPS(result)
+}
+
+function applyWinnerSort(rows, { col, dir }) {
+ const mult = dir === 'asc' ? 1 : -1
+ const capOrder = { Large: 0, Mid: 1, Small: 2 }
+ const pulseOrder = { Add: 0, Hold: 1, Exit: 2 }
+ return [...rows].sort((a, b) => {
+  let av, bv
+  if (col === 'ipr') { av = a.ipr; bv = b.ipr }
+  else if (col === 'company') { av = a.company; bv = b.company }
+  else if (col === 'sector') { av = a.sectorName; bv = b.sectorName }
+  else if (col === 'cap') { av = capOrder[a.cap] ?? 99; bv = capOrder[b.cap] ?? 99; return mult * (av - bv) }
+  else if (col === 'bq') { av = a.machine; bv = b.machine }
+  else if (col === 'bp') { av = a.four; bv = b.four }
+  else if (col === 'catalysts') { av = a.spark?.net ?? null; bv = b.spark?.net ?? null }
+  else if (col === 'battr') { av = a.businessRank; bv = b.businessRank }
+  else if (col === 'pulse') {
+   const ns = typeof novSignals !== 'undefined' ? novSignals : {}
+   av = pulseOrder[ns[a.ticker]?.status] ?? 99
+   bv = pulseOrder[ns[b.ticker]?.status] ?? 99
+   return mult * (av - bv)
+  }
+  // nulls last regardless of direction
+  if (av === null || av === undefined) return 1
+  if (bv === null || bv === undefined) return -1
+  if (typeof av === 'string') return mult * av.localeCompare(bv)
+  return mult * (av - bv)
+ })
+}
+
+function pulseCell(r) {
+ const ticker = r.ticker
+ const ns = typeof novSignals !== 'undefined' ? novSignals : {}
+ const sig = ns[ticker]
+ const status = sig?.status
+ if (!status || status === 'Pending') return '<td class="pulse grey">—</td>'
+ const cls = { Add: 'green', Hold: 'blue', Exit: 'red' }[status] || 'grey'
+ const info = sig.close ? '<p>₹' + sig.close.toFixed(2) + ' · RSI ' + (sig.rsi ? sig.rsi.toFixed(1) : '—') + '</p>' : ''
+ // button is wrapped in a div so button.parentElement.nextElementSibling resolves to the detail div
+ return '<td class="pulse ' + cls + '"><div><button onclick="toggleWinner(this)" aria-label="Pulse ' + esc(status) + ' for ' + esc(ticker) + '">' + esc(status) + '</button></div><div class="dhDetail" hidden><b>' + esc(status) + ' · ' + esc(ticker) + '</b>' + info + '<a href="' + companyLink(r) + '">Company research →</a></div></td>'
+}
+
+function renderWinners(visible, q) {
+ $('pageTitle').textContent = 'Winner Portfolio'
+ $('modes').innerHTML = '<a href="#business">Portfolio Universe</a>'
+ if (!loaded) { $('cards').innerHTML = ''; return }
+
+ const growthRows = buildGrowthPortfolio()
+ const eligible = growthRows.filter(r => r.ipr !== null).length
+ $('selection').textContent = eligible + ' Growth companies · Stage 2 · Turnaround selection pending'
+
+ const tabs = '<div class="winTabs" role="tablist">' +
+  ['Growth', 'Turnaround'].map(t =>
+   '<button role="tab" aria-selected="' + (t === winnerTab) + '" onclick="switchWinnerTab(\'' + t + '\')">' + t + '</button>'
+  ).join('') + '</div>'
+
+ if (winnerTab === 'Turnaround') {
+  $('cards').innerHTML = tabs + '<section class="winGrid"><p class="winPending">Turnaround selection pending PO confirmation of catalyst trend requirements. Candidates are visible in Portfolio Universe.</p></section>'
+  return
+ }
+
+ // Growth tab
+ const cols = [
+  { key: 'ipr', label: 'IPR' },
+  { key: 'company', label: 'Company' },
+  { key: 'sector', label: 'Sector' },
+  { key: 'cap', label: 'Market Cap' },
+  { key: 'bq', label: 'Business Quality' },
+  { key: 'bp', label: 'Business Performance' },
+  { key: 'catalysts', label: 'Growth Catalysts' },
+  { key: 'battr', label: 'Business Attractiveness' },
+  { key: 'pulse', label: 'Pulse' },
+ ]
+
+ const headers = cols.map(c => {
+  const active = winnerSort.col === c.key
+  const arrow = active ? (winnerSort.dir === 'asc' ? ' ↑' : ' ↓') : ''
+  return '<th onclick="sortWinner(\'' + c.key + '\')" style="cursor:pointer">' + c.label + arrow + '</th>'
+ }).join('')
+
+ const filtered = applyWinnerSort(
+  growthRows.filter(r => visible(r) && (!q || [r.company, r.ticker].some(s => normalize(s || '').includes(q)))),
+  winnerSort,
+ )
+
+ const rows = filtered.map(r => {
+  const iprCell = r.ipr !== null ? '<td>' + r.ipr + '</td>' : '<td class="missing">—</td>'
+  const companyCell = '<td><a href="' + companyLink(r) + '">' + esc(r.company) + '</a><small>' + esc(r.ticker) + '</small></td>'
+  const sectorCell = '<td>' + esc(r.sectorName || '—') + '<small>' + esc(r.bucket || '') + '</small></td>'
+  const capCell = '<td>' + esc(r.cap || '—') + '</td>'
+  const bqCell = r.machine !== null && Number.isFinite(r.machine) ? '<td>' + r.machine.toFixed(1) + '</td>' : '<td class="missing">—</td>'
+  const bpCell = r.four !== null && Number.isFinite(r.four) ? '<td>' + r.four.toFixed(1) + '</td>' : '<td class="missing">—</td>'
+  const catalystsCell = '<td>' + (r.spark ? momentumBar(r.company, r.spark) : '—') + '</td>'
+  const battrCell = r.businessRank ? '<td><a href="' + companyLink(r) + '#business">' + r.businessRank + '</a></td>' : '<td class="missing">—</td>'
+  const pulseCol = pulseCell(r)
+  return '<tr>' + iprCell + companyCell + sectorCell + capCell + bqCell + bpCell + catalystsCell + battrCell + pulseCol + '</tr>'
+ }).join('')
+
+ const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p><b>Growth</b> companies have MACHINE ≥ 6 and Four Cylinders ≥ 6 with confirmed Stage 2. Ranked by IPS (Investment Priority Score = weighted Live + Watch + Adverse signals). IPR is relative rank within this bucket. Business Attractiveness is Business Rank /610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
+
+ $('cards').innerHTML = tabs + info + '<section class="winGrid"><header><h3>Growth Portfolio <span>' + eligible + '</span></h3></header>' +
+  (filtered.length
+   ? '<div tabindex="0"><table><thead><tr>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
+   : '<p>' + (growthRows.length ? 'No matches.' : 'No Growth companies in this period.') + '</p>') +
+  '</section>'
+}
+
+function toggleWinner(button) {
+ const panel = button.parentElement.nextElementSibling
+ if (!panel) return
+ panel.hidden = !panel.hidden
+ button.setAttribute('aria-expanded', String(!panel.hidden))
 }
