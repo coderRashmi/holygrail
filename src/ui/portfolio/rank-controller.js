@@ -39,7 +39,7 @@ function showRanks(){
  }
  if(String(location.hash).startsWith('#rank/')){
   const ticker=location.hash.slice(6),rec=rankReports[ticker],row=savedRows.find(r=>r.ticker===ticker&&r.rankOnly)
-  if(!row&&loaded&&savedRows.some(r=>r.ticker===ticker&&r.format===standard)){location.replace('?company='+encodeURIComponent(ticker)+'&view=business');return}
+  if(!row&&loaded&&savedRows.some(r=>r.ticker===ticker&&r.format===standard)){saveNavState();location.replace('?company='+encodeURIComponent(ticker)+'&view=business');return}
   $('pageTitle').textContent='Business Rank'
   $('modes').innerHTML=''
   $('cards').innerHTML=row&&rec?businessPage(null,null,keys=>keys.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(rec.sources[k])+'">'+esc(k)+'</a>').join(' · '),{...rec,ticker,format:'Business',name:row.company,weekly:{checked:rec.checked}}):loaded?'No ranking available.':''

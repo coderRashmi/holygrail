@@ -1,22 +1,22 @@
 function saveNavState(){
  try{sessionStorage.setItem('tti-nav',JSON.stringify({hash:location.hash||'',cap:$('capFilter').value,sort:sortKey,asc:ascending,flat,scroll:scrollY}))}catch{}
 }
-window.addEventListener('pagehide',()=>{if(!start)saveNavState()})
+window.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.href&&a.href.includes('company=')&&!start)saveNavState()})
 function route(){
  if(start){loadCompany();return}
  let navScroll=0
  if(!location.hash){
   try{
    const nav=JSON.parse(sessionStorage.getItem('tti-nav')||'null')
+   sessionStorage.removeItem('tti-nav')
    if(nav){
-    sessionStorage.removeItem('tti-nav')
     if(nav.hash)history.replaceState(null,'',nav.hash)
     if(nav.cap)$('capFilter').value=nav.cap
     sortKey=nav.sort??4;ascending=nav.asc??false;flat=nav.flat??false
     navScroll=nav.scroll||0
    }
   }catch{}
- }
+ }else{try{sessionStorage.removeItem('tti-nav')}catch{}}
  $('rankingPage').hidden=false
  $('rankingPage').className=location.hash==='#super20'?'superPage':location.hash==='#dhanwantari'?'winnerPage dhanPage':['#winner','#winner/v2'].includes(location.hash)?'winnerPage':''
  if(location.hash==='#super20'||location.hash==='#business'){sortKey=4;ascending=false}
