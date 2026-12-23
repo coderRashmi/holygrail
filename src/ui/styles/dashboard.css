@@ -64,6 +64,7 @@
 /* Sector-first navigation */
 body{background:#f6f9fe}
 nav .brand{padding:0;border:0;font:700 25px Georgia;letter-spacing:-.8px;color:#102f60}
+nav .brand .tagline{font:400 15px Georgia;letter-spacing:0;color:#4b6381}
 nav .info{margin-left:auto;border-radius:50%;padding:0;width:32px;height:32px;font:italic bold 19px Georgia;color:#235599}
 .hero{margin:10px 0 22px}
 .hero h1{font-size:clamp(22px,2.4vw,29px);letter-spacing:-.04em}
