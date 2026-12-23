@@ -262,7 +262,7 @@ for(const ticker of ['NSE','MCX','BSE']){
  const old={ticker,sector:4,bucket:'Exchanges',score:[6,8,null,7]}
  const moved=routing.assignBucket(old,{[ticker]:{id:4,label:'Exchanges'}})
  assert.deepEqual([moved.sector,moved.bucket,moved.score],[3,'Exchanges',old.score])
- assert.equal(routing.exchangeGrouping(old).sector,'IT & Technology')
+ assert.equal(routing.exchangeGrouping(old).sector,'Technology')
 }
 assert.equal(routing.assignBucket({ticker:'ICICIBANK',sector:4},{}).sector,4)
 console.log('PASS: exchange grouping and retained scores')

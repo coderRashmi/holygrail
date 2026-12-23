@@ -1,4 +1,4 @@
-const sectors=['Consumption','Industrials','Healthcare, Pharma & Chemicals','IT & Technology','Financials']
+const sectors=['Consumption','Industrials','Healthcare & Chemicals','Technology','Financials']
 const routes=['consumption','industrials','healthcare','technology','financials']
 const twoWheeler=s=>/^(TVSMOTOR|BAJAJAUTO|HEROMOTOCORP|HEROMOTOCO|ATHERENERGY|ATHERENERG|ATHER|EICHERMOT|EICHERMOTORS|OLAEC|OLAELEC|OLAELECTRIC)/.test(normalize(s))
 const focusBike=r=>[r.name,r.ticker].some(k=>/^(TVSMOTOR|BAJAJAUTO|HEROMOTOCORP|HEROMOTOCO|ATHERENERGY|ATHERENERG|ATHER$)/.test(k))
