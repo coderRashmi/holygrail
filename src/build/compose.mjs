@@ -9,7 +9,7 @@ const quality=read('research/QUALITY-V2.md')
 const schema=new Function(logicCode+'\n'+sharedCode+';return {sectors,pilotNames,pilotCylinder,plugs:machineMap.map(([id,name],i)=>[id,name,actionDefinitions[id]||plugMeaning[i]]),businessRubric,vTemplate}')()
 const guide=read('research/SKILL.md')+'\n'+read('research/research.md')+'\n'+read('research/buckets.md')+'\n'+quality+'\n'+JSON.stringify(schema)
 const scan=Object.fromEntries(Object.entries(JSON.parse(read('research/nov26.json'))).map(([symbol,closes])=>[symbol,november(closes)]))
-const clientCode=logicCode+';\n'+join(clientBeforeShared)+'\n'+sharedCode+'\n'+join(client.slice(0,4))+'\nconst novSignals='+JSON.stringify(scan)+';\n'+join(client.slice(4))
+const clientCode=logicCode+';\n'+join(clientBeforeShared)+'\n'+sharedCode+'\n'+join(client.slice(0,4))+'\nconst novSignals='+JSON.stringify(scan)+';\nconst monthlySignals={\'nov2026\':novSignals};\n'+join(client.slice(4))
 const page=read('src/ui/index.html').replace('</style>',read('src/ui/styles/dashboard.css')+'</style>').replace('<!--scripts-->',()=>'<script>'+clientCode+'</script>')
 const quarterRules=quality+'\n'+read('quarterly.md')
 const dashboard=process.env.TTI_DASHBOARD_URL||'https://think-tank-india.airydecor256.chatgpt.site'

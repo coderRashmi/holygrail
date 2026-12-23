@@ -1,4 +1,4 @@
-// winner.js — two-bucket Winner Portfolio (Growth / Turnaround) per PM spec 8002136763 / 8002314932
+// winner.js — single consolidated Winner Portfolio per PM spec 8003417191
 // classifyFromRecord, rankByIPS: available in bundle scope (inlined from shared modules)
 // snapshot, capOf, sectors, companyLink, esc, momentumBar, normalize: bundle globals
 
@@ -8,14 +8,8 @@ function winnerSelection(rows) {
  return selectWinners(rows, {capOf, snapshot, sectors, selectionLock, lockedRows})
 }
 
-// Module-level sort and tab state
-let winnerTab = 'Growth'
+// Module-level sort state
 let winnerSort = { col: 'ipr', dir: 'asc' }
-
-function switchWinnerTab(tab) {
- winnerTab = tab
- showRanks()
-}
 
 function sortWinner(col) {
  if (winnerSort.col === col) {
@@ -66,10 +60,12 @@ function applyWinnerSort(rows, { col, dir }) {
   else if (col === 'catalysts') { av = a.spark?.counts?.[0] ?? null; bv = b.spark?.counts?.[0] ?? null }
   else if (col === 'battr') { av = a.businessRank; bv = b.businessRank }
   else if (col === 'pulse') {
-   const ns = typeof novSignals !== 'undefined' ? novSignals : {}
-   const sa = ns[a.ticker]?.status; const sb = ns[b.ticker]?.status
-   av = sa != null ? (pulseOrder[sa] ?? null) : null
-   bv = sb != null ? (pulseOrder[sb] ?? null) : null
+   const months = _winnerRollingMonths()
+   const latestKey = months[months.length - 1].key
+   const sa = _getMonthSig(latestKey, a.ticker)?.status
+   const sb = _getMonthSig(latestKey, b.ticker)?.status
+   av = sa != null && sa !== 'Pending' ? (pulseOrder[sa] ?? null) : null
+   bv = sb != null && sb !== 'Pending' ? (pulseOrder[sb] ?? null) : null
   }
   // nulls last regardless of direction; both-null is stable
   if (av === null || av === undefined) { if (bv === null || bv === undefined) return 0; return 1 }
@@ -80,23 +76,68 @@ function applyWinnerSort(rows, { col, dir }) {
  })
 }
 
+function _winnerRollingMonths() {
+ // Asia/Kolkata = UTC+5:30, derive rolling 3 months chronologically
+ const now = new Date()
+ const kolStr = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
+ const kolNow = new Date(kolStr)
+ const months = []
+ for (let i = 2; i >= 0; i--) {
+  const y = kolNow.getFullYear()
+  const d = new Date(y, kolNow.getMonth() - i, 1)
+  const mon = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][d.getMonth()]
+  const yr = d.getFullYear()
+  const key = mon + yr  // e.g. 'nov2026', 'oct2026', 'dec2026'
+  const label = mon.charAt(0).toUpperCase() + mon.slice(1) // e.g. 'Nov'
+  months.push({ key, label, year: yr, month: d.getMonth() })
+ }
+ return months
+}
+
+function _getMonthSig(monthKey, ticker) {
+ // Looks up the signal for a ticker in a named monthly signals global.
+ // Currently novSignals exists (Nov 2026). Future months follow the same naming pattern.
+ // e.g. monthKey='nov2026' → looks for novSignals global
+ let signals = null
+ if (monthKey === 'nov2026' && typeof novSignals !== 'undefined') signals = novSignals
+ // Forward compatibility: when compose.mjs adds oct2026Signals, dec2026Signals etc,
+ // add matching conditions here. The monthlySignals registry approach is preferred
+ // once multiple months exist.
+ return signals ? signals[ticker] || null : null
+}
+
 function pulseCell(r) {
  const ticker = r.ticker
- const ns = typeof novSignals !== 'undefined' ? novSignals : {}
- const sig = ns[ticker]
- const status = sig?.status
- if (!status || status === 'Pending') {
-  const pending = sig ? '<div class="dhDetail" hidden><b>Pending · ' + esc(ticker) + '</b><p>Only ' + (sig.n || 0) + ' consecutive closes available. RSI needs at least 15 and relative strength needs 13.</p></div>' : ''
-  return '<td class="pulse grey"><div><button onclick="toggleWinner(this)" aria-label="Pulse Pending for ' + esc(ticker) + '">—</button></div>' + pending + '</td>'
+ const months = _winnerRollingMonths()
+ const dotColors = { Add: 'green', Hold: 'blue', Exit: 'red' }
+ const dotHtml = months.map(m => {
+  const sig = _getMonthSig(m.key, ticker)
+  if (!sig || !sig.status || sig.status === 'Pending') return '<span class="pDot blank" title="' + m.label + '"></span>'
+  const cls = dotColors[sig.status] || 'grey'
+  return '<span class="pDot ' + cls + '" title="' + m.label + ' · ' + esc(sig.status) + '"></span>'
+ }).join('')
+ // Build month labels row
+ const labelsHtml = months.map(m => '<span class="pLbl">' + m.label + '</span>').join('')
+ // Expandable detail — only show for the latest month that has a signal
+ let detailHtml = ''
+ for (let i = months.length - 1; i >= 0; i--) {
+  const m = months[i]
+  const sig = _getMonthSig(m.key, ticker)
+  if (!sig || !sig.status || sig.status === 'Pending') continue
+  const weekly = typeof snapshot === 'function' ? snapshot(r) : null
+  const weeksLine = weekly?.weeks != null ? ' · ' + weekly.weeks + ' wks S2' + (weekly.manual ? ' (manual)' : '') : ''
+  const counterThesis = sig.status === 'Exit' && r.stage === 'S2' ? '<p><small>Counter-thesis: Exit signal conflicts with Stage 2 position. Verify chart before acting.</small></p>' : ''
+  const info = sig.close
+   ? '<p>₹' + sig.close.toFixed(2) + ' vs ₹' + (sig.prior ? sig.prior.toFixed(2) : '—') + ' · RSI ' + (sig.rsi ? sig.rsi.toFixed(1) : '—') + ' · RS ' + (sig.rs != null ? (100 * sig.rs).toFixed(1) + '%' : '—') + ' · ' + sig.n + ' closes' + weeksLine + '</p>'
+   : ''
+  detailHtml = '<div class="dhDetail" hidden><b>' + m.label + ' ' + m.year + ' · ' + esc(ticker) + '</b>' + info + counterThesis + '<a href="' + companyLink(r) + '">Company research →</a></div>'
+  break
  }
- const cls = { Add: 'green', Hold: 'blue', Exit: 'red' }[status] || 'grey'
- const weekly = typeof snapshot === 'function' ? snapshot(r) : null
- const weeksLine = weekly?.weeks != null ? ' · ' + weekly.weeks + ' wks S2' + (weekly.manual ? ' (manual)' : '') : ''
- const counterThesis = status === 'Exit' && r.stage === 'S2' ? '<p><small>Counter-thesis: Exit signal conflicts with Stage 2 position. Verify chart before acting.</small></p>' : ''
- const info = sig.close
-  ? '<p>₹' + sig.close.toFixed(2) + ' vs ₹' + (sig.prior ? sig.prior.toFixed(2) : '—') + ' · RSI ' + (sig.rsi ? sig.rsi.toFixed(1) : '—') + ' · RS ' + (sig.rs != null ? (100 * sig.rs).toFixed(1) + '%' : '—') + ' · ' + sig.n + ' closes' + weeksLine + '</p>'
-  : ''
- return '<td class="pulse ' + cls + '"><div><button onclick="toggleWinner(this)" aria-label="Pulse ' + esc(status) + ' for ' + esc(ticker) + '">' + esc(status) + '</button></div><div class="dhDetail" hidden><b>November 2026 · ' + esc(ticker) + '</b>' + info + counterThesis + '<a href="' + companyLink(r) + '">Company research →</a></div></td>'
+ const hasAnySignal = months.some(m => { const s = _getMonthSig(m.key, ticker); return s && s.status && s.status !== 'Pending' })
+ if (!hasAnySignal) {
+  return '<td class="pulse noSig"><div class="pDots">' + dotHtml + '</div><div class="pLbls">' + labelsHtml + '</div></td>'
+ }
+ return '<td class="pulse"><div class="pDots"><button onclick="toggleWinner(this)" aria-label="Pulse for ' + esc(ticker) + '">' + dotHtml + '</button></div><div class="pLbls">' + labelsHtml + '</div>' + detailHtml + '</td>'
 }
 
 function renderWinners(visible, q) {
@@ -106,19 +147,8 @@ function renderWinners(visible, q) {
 
  const growthRows = buildGrowthPortfolio()
  const eligible = growthRows.filter(r => r.ipr !== null).length
- $('selection').textContent = eligible + ' Growth companies · Stage 2 · Turnaround selection pending'
+ $('selection').textContent = eligible + ' companies eligible · Stage 2 · ranked by IPS'
 
- const tabs = '<div class="winTabs" role="tablist">' +
-  ['Growth', 'Turnaround'].map(t =>
-   '<button role="tab" aria-selected="' + (t === winnerTab) + '" onclick="switchWinnerTab(\'' + t + '\')">' + t + '</button>'
-  ).join('') + '</div>'
-
- if (winnerTab === 'Turnaround') {
-  $('cards').innerHTML = tabs + '<section class="winGrid"><p class="winPending">Turnaround selection pending PO confirmation of catalyst trend requirements. Candidates are visible in Portfolio Universe.</p></section>'
-  return
- }
-
- // Growth tab
  const cols = [
   { key: 'ipr', label: 'IPR' },
   { key: 'company', label: 'Company' },
@@ -158,7 +188,7 @@ function renderWinners(visible, q) {
 
  const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p><b>Growth</b> companies meet the core Business Quality and Performance thresholds with confirmed Stage 2. Companies are ranked by investment priority within this bucket (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
 
- $('cards').innerHTML = tabs + info + '<section class="winGrid"><header><h3>Growth Portfolio <span>' + eligible + '</span></h3></header>' +
+ $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Growth Portfolio <span>' + eligible + '</span></h3></header>' +
   (filtered.length
    ? '<div tabindex="0"><table><thead><tr>' + headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
    : '<p>' + (growthRows.length ? 'No matches.' : 'No Growth companies in this period.') + '</p>') +
