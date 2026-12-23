@@ -9,6 +9,6 @@ async function updateMachineDimension(env,user,args){
  const ticker=norm(args.company),prior=await previous(env,user,ticker)
  if(norm(prior.ticker)!==ticker)throw Error('Use the stored ticker')
  const updated=machineRevision(prior,args)
- if(JSON.stringify(updated)!==JSON.stringify(prior))await archiveAndReplace(env,user,ticker,prior,updated)
+ if(JSON.stringify(updated)!==JSON.stringify(prior))await archiveAndReplace(env,user,ticker,prior,updated,args.dimension==='A'&&env.stagingActionAliases===true)
  return {ticker,dimension:args.dimension,previousScore:machineTotal(prior.machine),machineScore:machineTotal(updated.machine),row:updated.machine[machineDimensions.indexOf(args.dimension)]}
 }

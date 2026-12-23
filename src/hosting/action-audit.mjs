@@ -31,5 +31,13 @@ export async function actionAudit(store,key){
  result.archived=last.uploaded
  old.machine[1]=row
  result.verified=same(old,data)
+ for(const entry of aliases){
+  const snapshot=await store.get('review-history/owner/'+entry.alias+'/'+last.key.split('/').pop())
+  const previous=await snapshot?.json()
+  if(previous?.machine)previous.machine[1]=row
+  const copy=await (await store.get('owner/'+entry.alias+'.json')).json()
+  entry.verified=same(previous,copy)
+  result.verified=result.verified&&entry.verified
+ }
  return result
 }

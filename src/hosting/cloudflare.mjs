@@ -29,7 +29,7 @@ export function createExternalWorker(application=app,providerFetch=fetch) {
   headers.set('oai-authenticated-user-id','owner')
   const guarded=new Request(request,{headers})
   try {
-   const result=await application.fetch(guarded,{BUCKET:createD1ObjectStore(env.DB)})
+   const result=await application.fetch(guarded,{BUCKET:createD1ObjectStore(env.DB),stagingActionAliases:true})
    return privateResponse(result.body,result.status,result.headers)
   }catch{return privateResponse('Staging storage is temporarily unavailable.',503)}
  }}

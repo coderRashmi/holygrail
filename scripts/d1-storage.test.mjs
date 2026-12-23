@@ -262,5 +262,24 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert.deepEqual(await (await f.store.get('research-selection/owner/Q2FY27.json')).json(),lock)
   assert((await mcpCall('update_machine_dimension',changed,enabled)).isError)
   assert.equal((await f.store.list({prefix:'review-history/owner/EXAMPLE/'})).objects.length,2)
+  const aliasPath='owner/EXAMPLEMANUFACTURING.json'
+  const alias=structuredClone(patched)
+  alias.plugs.A1[1]='Independent review'
+  const revision={...changed,before:patched.machine[1],rating:4,comment:exampleAction(4)}
+  await f.store.put(aliasPath,JSON.stringify({...alias,note:'Different report'}))
+  assert((await call('update_machine_dimension',revision)).isError)
+  await f.store.put(aliasPath,JSON.stringify(alias))
+  assert((await mcpCall('update_machine_dimension',revision,enabled)).isError)
+  const revised=await call('update_machine_dimension',revision)
+  assert(!revised.isError,revised.content[0].text)
+  const archive=await f.store.list({prefix:'review-history/owner/EXAMPLEMANUFACTURING/'})
+  assert.equal(archive.objects.length,1)
+  assert.deepEqual(await (await f.store.get(archive.objects[0].key)).json(),alias)
+  alias.machine[1]=[4,revision.comment,'d']
+  assert.deepEqual(await (await f.store.get(aliasPath)).json(),alias)
+  const compared=await (await audit()).json()
+  assert.equal(compared.verified,true)
+  assert.equal(compared.aliases[0].verified,true)
+  assert.deepEqual(compared.aliases[0].differences,['plugs'])
  }finally{f.close()}
 })
