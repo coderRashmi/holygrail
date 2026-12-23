@@ -13,16 +13,18 @@ function showRanks(){
  const cap=$('capFilter').value
  const visible=r=>!cap||capOf(r)===cap
  $('capLabel').hidden=!q&&String(location.hash).startsWith('#rank/')
- const s2=location.hash==='#business'?selectionLock?lockedRows(selectionLock.universe,savedRows):savedRows.filter(r=>snapshot(r)?.stage==='S2'||r.ticker==='FCL'):null
+ const s2=null
  const top=superPage?selectionLock?{rows:lockedRows(selectionLock.super20,savedRows).map((r,i)=>({...r,rank:i+1})),provisional:false}:rollingTwenty(savedRows.filter(r=>!['FINEORG','NH'].includes(r.ticker)||r.score[3]>=3)):null
+ const universeSvg='<svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>'
+ const universeCount=savedRows.filter(r=>visible(r)).length
  $('sectorTabs').innerHTML=sectors.map((n,i)=>{
   const count=savedRows.filter(r=>r.sector===i&&visible(r)).length
   return '<a href="#'+routes[i]+'" '+(!superPage&&!q&&!/^#(business|rank|weekly)/.test(location.hash)&&id===i?'aria-current="page"':'')+'><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+sectorIcons[i]+'"/></svg><strong>'+n+'</strong><span>'+(loaded?count+(count===1?' company':' companies'):'…')+'</span></a>'
- }).join('')
+ }).join('')+'<a href="#business" '+(location.hash==='#business'?'aria-current="page"':'')+'>'+(universeSvg)+'<strong>Portfolio Universe</strong><span>'+(loaded?universeCount+(universeCount===1?' company':' companies'):'…')+'</span></a>'
  $('rankStatus').textContent=rankMsg
  $('pageTitle').textContent=q?'Search results':only===true?'Two-wheelers':sectors[id]
- $('selection').innerHTML=s2?capSummary(s2):top?capSummary(top.rows,true)+' · <a href="#business">Portfolio Universe</a> <a href="#winner">Winner Portfolio</a>':''
- if(selectionLock&&(s2||top))$('selection').innerHTML+=' · Selection frozen during Spark Plug review'
+ $('selection').innerHTML=top?capSummary(top.rows,true)+' · <a href="#business">Portfolio Universe</a> <a href="#winner">Winner Portfolio</a>':''
+ if(selectionLock&&top)$('selection').innerHTML+=' · Selection frozen during Spark Plug review'
  $('modes').innerHTML=q||superPage?'':'<a href="#business">Portfolio Universe</a> <a href="#winner">Winner Portfolio</a> <button onclick="setList(false)" aria-pressed="'+!(flat||only)+'">Buckets</button><button onclick="setList(true)" aria-pressed="'+!!(flat||only)+'">Entire sector</button>'
  if(location.hash==='#dhanwantari')return renderDhan(visible,q)
  if(location.hash==='#winner/v2')return renderWinnerPreview(visible,q)
@@ -44,9 +46,9 @@ function showRanks(){
   return
  }
  if(location.hash==='#business'){
-  const rows=s2
-  $('pageTitle').textContent='Portfolio Universe ('+rows.length+')'
-  $('modes').innerHTML='<a href="#super20">Super 20 →</a> <a href="#winner">Winner Portfolio</a>'
+  const rows=savedRows
+  $('pageTitle').textContent='Portfolio Universe ('+rows.filter(visible).length+')'
+  $('modes').innerHTML='<a href="#winner">Winner Portfolio</a>'
   $('modes').innerHTML+='<button onclick="universeFlat=false;showRanks()" aria-pressed="'+!universeFlat+'">Buckets</button><button onclick="universeFlat=true;showRanks()" aria-pressed="'+universeFlat+'">All companies</button>'
   const display=sortRows(rows,by,ascending).filter(visible)
   if(universeFlat)$('cards').innerHTML=compact(display,by)
