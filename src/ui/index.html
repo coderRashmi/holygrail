@@ -60,13 +60,13 @@ nav a{border:0}nav a[aria-current=page],#bikePick a[aria-pressed=true]{backgroun
 #cards .compact th.selected{text-decoration:none;color:#114d9c;background:#e0ecff}
 #rankingPage #by{max-width:100%}
 </style>
-<header><nav><svg width="36" height="36" viewBox="0 0 36 36"><rect fill="#0d3677" width="36" height="36" rx="10"/><path d="M18 7Q22.5 11 18 15Q13.5 11 18 7Z" fill="white"/><path d="M18 29Q13.5 25 18 21Q22.5 25 18 29Z" fill="white"/><path d="M7 18Q11 13.5 15 18Q11 22.5 7 18Z" fill="white"/><path d="M29 18Q25 22.5 21 18Q25 13.5 29 18Z" fill="white"/><circle cx="18" cy="18" r="3.2" fill="white"/></svg><a class=brand href="./">Dhanvantari<span class=tagline> — The Core</span></a><button id=searchToggle class=searchIcon aria-label="Search companies" aria-expanded="false" onclick="toggleSearch()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><div class="portfolioNav"><a class=superLink href="./#winner"><span aria-hidden="true">🏆</span> Winner Portfolio</a></div><button class=info title="Scoring guide" aria-label="Scoring guide" onclick="$('guide').showModal()">i</button></nav></header>
+<header><nav><svg width="36" height="36" viewBox="0 0 36 36"><rect fill="#0d3677" width="36" height="36" rx="10"/><path d="M18 7Q22.5 11 18 15Q13.5 11 18 7Z" fill="white"/><path d="M18 29Q13.5 25 18 21Q22.5 25 18 29Z" fill="white"/><path d="M7 18Q11 13.5 15 18Q11 22.5 7 18Z" fill="white"/><path d="M29 18Q25 22.5 21 18Q25 13.5 29 18Z" fill="white"/><circle cx="18" cy="18" r="3.2" fill="white"/></svg><a class=brand href="./">Dhanvantari<span class=tagline> — The Core</span></a><div class="portfolioNav"><a class=superLink href="./#winner"><span aria-hidden="true">🏆</span> Winner Portfolio</a></div><button id=searchToggle class=searchIcon aria-label="Search companies" aria-expanded="false" onclick="toggleSearch()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><button class=info title="Scoring guide" aria-label="Scoring guide" onclick="$('guide').showModal()">i</button></nav></header>
 <div id=searchBar hidden><div class=searchBarInner><input type=search id=lookup aria-label="Search all companies" placeholder="Search company or symbol" autocomplete=off maxlength=80></div></div>
 <main>
 <section hidden id=rankingPage>
 <div class="hero"><h1>Research simplified. <span>Start with a sector.</span></h1></div>
 <div id=sectorTabs aria-label="Sectors"></div>
-<div class=ctrlBar><h2 id=pageTitle></h2><div class=ctrlRight><div id=modes></div><label id=capLabel>Market cap <select id=capFilter><option value="">All</option><option value="Small">Small Cap</option><option value="Mid">Mid Cap</option><option value="Large">Large Cap</option></select></label></div></div><div id=selection></div>
+<div class=ctrlBar><h2 id=pageTitle></h2><div class=ctrlRight><div id=modes></div><label id=capLabel>Market cap <select id=capFilter><option value="">All Caps</option><option value="Large">Large Cap</option><option value="Mid">Mid Cap</option><option value="Small">Small Cap</option></select></label></div></div><div id=selection></div>
 <small id=rankStatus role=status></small>
 <div id=cards></div></section>
 <section id=companyPage hidden>
@@ -74,7 +74,7 @@ nav a{border:0}nav a[aria-current=page],#bikePick a[aria-pressed=true]{backgroun
 <p id=message role=status></p>
 <div id=heading></div><div id=tiles class=grid></div><div id=nseHistoryLink hidden><a href="/NSE_Financial_Dashboard.html" target="_blank" rel="noopener noreferrer">View NSE’s 10-year financial dashboard · FY2017–FY2026 ↗</a></div><section id=panel class=card tabindex="-1"></section><div id=decision></div><div id=case></div><div id=record></div>
 </section><footer class=muted>Research only · Not SEBI registered · Experimental scores · No guarantee of future returns</footer></main>
-<dialog id=guide><div class="line space"><h2>Scoring guide</h2><button onclick="$(‘guide’).close()">Close</button></div>
+<dialog id=guide><div class="line space"><h2>Scoring guide</h2><form method=dialog style="display:contents"><button>Close</button></form></div>
 <p><b>Business Attractiveness</b> (Business Rank /610) · A composite ranking across sector expertise, business fundamentals, technical trend and promoter conviction. Darker blue indicates a higher rank. Select any score heading to sort the sector.</p>
 <p><b>Business Quality</b> (MACHINE /10) · An assessment of business durability and competitive positioning. A dash means no score is available.</p>
 <p><b>Business Performance</b> (Four Cylinders /10) · An assessment of financial momentum and capital efficiency.</p>

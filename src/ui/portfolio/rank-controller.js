@@ -25,7 +25,7 @@ function showRanks(){
  $('pageTitle').textContent=q?'Search results':only===true?'Two-wheelers':sectors[id]
  $('selection').innerHTML=top?capSummary(top.rows,true)+' · <a href="#business">Universe</a> <a href="#winner">Winner Portfolio</a>':''
  if(selectionLock&&top)$('selection').innerHTML+=' · Selection frozen during Spark Plug review'
- $('modes').innerHTML=q||superPage?'':'<a href="#business">Universe</a> <a href="#winner">Winner Portfolio</a> <button onclick="setList(false)" aria-pressed="'+!(flat||only)+'">Buckets</button><button onclick="setList(true)" aria-pressed="'+!!(flat||only)+'">Entire sector</button>'
+ $('modes').innerHTML=q||superPage?'':'<button onclick="setList(false)" aria-pressed="'+!(flat||only)+'">Buckets</button><button onclick="setList(true)" aria-pressed="'+!!(flat||only)+'">Entire sector</button>'
  if(location.hash==='#dhanwantari')return renderDhan(visible,q)
  if(location.hash==='#winner/v2')return renderWinnerPreview(visible,q)
  if(location.hash==='#winner')return renderWinners(visible,q)
@@ -41,15 +41,14 @@ function showRanks(){
   const ticker=location.hash.slice(6),rec=rankReports[ticker],row=savedRows.find(r=>r.ticker===ticker&&r.rankOnly)
   if(!row&&loaded&&savedRows.some(r=>r.ticker===ticker&&r.format===standard)){location.replace('?company='+encodeURIComponent(ticker)+'&view=business');return}
   $('pageTitle').textContent='Business Rank'
-  $('modes').innerHTML='<a href="#business">Universe</a> <a href="#winner">Winner Portfolio</a>'
+  $('modes').innerHTML=''
   $('cards').innerHTML=row&&rec?businessPage(null,null,keys=>keys.map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(rec.sources[k])+'">'+esc(k)+'</a>').join(' · '),{...rec,ticker,format:'Business',name:row.company,weekly:{checked:rec.checked}}):loaded?'No ranking available.':''
   return
  }
  if(location.hash==='#business'){
   const rows=savedRows
   $('pageTitle').textContent='Universe ('+rows.filter(visible).length+')'
-  $('modes').innerHTML='<a href="#winner">Winner Portfolio</a>'
-  $('modes').innerHTML+='<button onclick="universeFlat=false;showRanks()" aria-pressed="'+!universeFlat+'">Buckets</button><button onclick="universeFlat=true;showRanks()" aria-pressed="'+universeFlat+'">All companies</button>'
+  $('modes').innerHTML='<button onclick="universeFlat=false;showRanks()" aria-pressed="'+!universeFlat+'">Buckets</button><button onclick="universeFlat=true;showRanks()" aria-pressed="'+universeFlat+'">All companies</button>'
   const display=sortRows(rows,by,ascending).filter(visible)
   if(universeFlat)$('cards').innerHTML=compact(display,by)
   else drawUniverse(display,by)

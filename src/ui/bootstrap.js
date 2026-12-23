@@ -1,11 +1,28 @@
+function saveNavState(){
+ try{sessionStorage.setItem('tti-nav',JSON.stringify({hash:location.hash||'',cap:$('capFilter').value,sort:sortKey,asc:ascending,flat,scroll:scrollY}))}catch{}
+}
+window.addEventListener('pagehide',()=>{if(!start)saveNavState()})
 function route(){
  if(start){loadCompany();return}
+ let navScroll=0
+ if(!location.hash){
+  try{
+   const nav=JSON.parse(sessionStorage.getItem('tti-nav')||'null')
+   if(nav){
+    sessionStorage.removeItem('tti-nav')
+    if(nav.hash)history.replaceState(null,'',nav.hash)
+    if(nav.cap)$('capFilter').value=nav.cap
+    sortKey=nav.sort??4;ascending=nav.asc??false;flat=nav.flat??false
+    navScroll=nav.scroll||0
+   }
+  }catch{}
+ }
  $('rankingPage').hidden=false
  $('rankingPage').className=location.hash==='#super20'?'superPage':location.hash==='#dhanwantari'?'winnerPage dhanPage':['#winner','#winner/v2'].includes(location.hash)?'winnerPage':''
  if(location.hash==='#super20'||location.hash==='#business'){sortKey=4;ascending=false}
  $('lookup').value=''
  if(loaded&&location.hash==='#super20')getRanks()
- else if(loaded)showRanks()
+ else if(loaded){showRanks();if(navScroll)requestAnimationFrame(()=>scrollTo(0,navScroll))}
  else if(typeof fetch==='function')getRanks()
 }
 try{opened=new Map(JSON.parse(sessionStorage.getItem('tti-open')||'[]'))}catch{}
