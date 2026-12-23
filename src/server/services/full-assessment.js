@@ -1,5 +1,5 @@
 // Full snapshot creation/replacement. This is not the field-level revision path.
-async function saveFullAssessment(env,user,query,report){
+async function saveFullAssessment(env,user,query,report,createOnly=false){
 if(!user||!env.BUCKET)throw Error('Authenticated storage unavailable')
 const request=JSON.parse(report)
 const upgrade=frozen.includes(norm(query))
@@ -27,6 +27,7 @@ if(upgrade){
 }
 for(const key of aliases){
  const prev=await env.BUCKET.get(user+'/'+key+'.json')
+ if(prev&&createOnly)throw Error('Existing company alias')
  if(prev){
   const old=await prev.json()
   if(frozen.includes(norm(old.research?.ticker||old.ticker||''))&&(!upgrade||norm(old.research?.ticker||old.ticker)!==norm(query)))throw Error('Frozen reference')
@@ -37,7 +38,12 @@ for(const key of aliases){
   }
  }
 }
-for(const key of aliases)await env.BUCKET.put(user+'/'+key+'.json',data,{customMetadata:{id:norm(query),company:norm(v.company)}})
+for(const key of aliases){
+ const options={customMetadata:{id:norm(query),company:norm(v.company)}}
+ if(createOnly)options.onlyIf={etagDoesNotMatch:'*'}
+ const written=await env.BUCKET.put(user+'/'+key+'.json',data,options)
+ if(createOnly&&!written)throw Error('Concurrent creation. Reconcile aliases before retrying.')
+}
 const savedReport=await (await env.BUCKET.get(user+'/'+norm(query)+'.json')).json()
 if(JSON.stringify(savedReport)!==data)throw Error('Readback mismatch')
 return JSON.stringify({saved:v.ticker,format:v.format,...statsV1(savedReport),weekly:v.weekly,url:dashboard+'?company='+norm(query)})

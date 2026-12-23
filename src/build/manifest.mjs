@@ -59,6 +59,7 @@ export const server = [
  'src/server/identity.js',
  'src/server/mcp/tool-catalog.js',
  'src/server/services/full-assessment.js',
+ 'src/server/services/research-review.js',
  'src/server/services/machine-revision.js',
  'src/server/mcp/dispatcher.js',
  'src/server/storage/rankings.js',

@@ -1,5 +1,6 @@
 export default {async fetch(req,env){
 const url=new URL(req.url),user=req.headers.get('oai-authenticated-user-id'),q=(url.searchParams.get('q')||'').slice(0,90)
+if(url.pathname==='/research-review'&&env.stagingActionAliases&&req.method==='POST')return researchReview(req,env,user)
 if(url.pathname==='/tranches'){
  const headers={'Cache-Control':'private, no-store'}
  if(!user||!env.BUCKET)return new Response(null,{status:401})

@@ -192,6 +192,41 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   const draft={...vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Equipment',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]])),machine:vTemplate.machine.map((_,i)=>[4,i===1?exampleAction(4):points,'d']),cylinders:vTemplate.cylinders.map(()=>[4,3,points,points,'q']),debtReview:{basis:'gross',start:100,end:80,outlook:3},plugs:Object.fromEntries(Object.keys(vTemplate.plugs).map(k=>[k,['Neutral',points,'c']])),business:vTemplate.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])}
   const save=await call('save_assessment',{company:'EXAMPLE',report:JSON.stringify(draft)})
   assert(!save.isError,save.content[0].text)
+  const reviewPath=origin+'/research-review'
+  const page=await worker.fetch(new Request(reviewPath,{headers:{cookie:session}}),env)
+  new Function((await page.text()).split('<script>')[1].split('</script>')[0])
+  const post=async(draft,version,cookie=session)=>{
+   const request=new Request(reviewPath,{method:'POST',headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify({draft,version})})
+   return worker.fetch(request,env)
+  }
+  const testLock={universe:['EXAMPLE'],winners:['EXAMPLE']}
+  await f.store.put('research-selection/owner/Q2FY27.json',JSON.stringify(testLock))
+  const metrics=['Business','Segments','Drivers','Pipeline','Results','Risks','Milestones'].map(x=>x+' — Example makes filtration products.').join(' · ')
+  const candidate={...draft,ticker:'FILTER',company:'Filter Example',metrics}
+  assert.notEqual((await post(candidate,undefined,'')).status,200)
+  assert.equal((await post({...candidate,company:draft.company},'new')).status,400)
+  assert.equal((await post({...candidate,weekly:{...candidate.weekly,stage:'S1'}},'new')).status,400)
+  const preview=await (await post(candidate)).json()
+  assert.equal(preview.version,'new',preview.error)
+  assert.equal(await f.store.get('owner/FILTER.json'),null)
+  assert.equal((await (await post(candidate,'new')).json()).verified,true)
+  assert.equal((await post(candidate,'new')).status,400)
+  const original=await (await f.store.get('owner/FILTER.json')).json()
+  const copy={ticker:'FILTER',operation:'editorial-v2',metrics,priorDate:draft.date,period:draft.period,note:'Updated explanation.',machine:{M:'Orders grew 20%.|Cash conversion increased by 5%.|Check receipts next quarter.'},business:{0:'Example manufactures filtration systems.'},rating:0}
+  const v=await (await post(copy)).json()
+  assert.equal(v.mode,'Editorial refresh',v.error)
+  assert.equal((await post(copy,'stale')).status,400)
+  assert.equal((await (await post(copy,v.version)).json()).verified,true)
+  assert.equal((await post(copy,v.version)).status,400)
+  const expected=structuredClone(original)
+  expected.machine[0][1]=copy.machine.M
+  expected.business[0][1]=copy.business[0]
+  expected.note=copy.note
+  assert.deepEqual(await (await f.store.get('owner/FILTER.json')).json(),expected)
+  assert.deepEqual(await (await f.store.get('owner/FILTEREXAMPLE.json')).json(),expected)
+  assert.deepEqual(await (await f.store.get('research-selection/owner/Q2FY27.json')).json(),testLock)
+  assert.equal((await f.store.list({prefix:'review-history/owner/FILTER/'})).objects.length,1)
+  await f.store.delete('research-selection/owner/Q2FY27.json')
   const before=await (await f.store.get('owner/EXAMPLE.json')).json()
   const read=JSON.parse((await call('get_machine_dimension',{company:'EXAMPLE',dimension:'A'})).content[0].text)
   const patch={company:'EXAMPLE',dimension:'A',period:read.period,priorDate:read.priorDate,before:read.before,rating:5,comment:exampleAction(5),sourceIds:'d'}
@@ -206,7 +241,7 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert.equal(rankings.status,200)
   assert.equal((await rankings.json()).rows[0].ticker,'EXAMPLE')
   assert.equal(await f.store.get('attacker/EXAMPLE.json'),null)
-  // Representative 53-company universe with ticker and name-alias records.
+  // 53 locked companies plus one independent onboarding with name aliases.
   // Check one full ranking request stays below the free-plan SQL query limit.
   for(let i=1;i<53;i++){
    const ticker='SYNTH'+i,company='Synthetic Company '+i
@@ -218,8 +253,8 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   const all=await call('sector_rankings',{})
   assert(!all.isError,all.content[0].text)
   const ranked=JSON.parse(all.content[0].text).groups.flatMap(g=>g.companies)
-  assert.equal(ranked.length,53)
-  assert.equal(new Set(ranked.map(r=>r.ticker)).size,53)
+  assert.equal(ranked.length,54)
+  assert.equal(new Set(ranked.map(r=>r.ticker)).size,54)
   assert(f.count()-begin<50, 'D1 query count exceeded free Worker limit: '+(f.count()-begin))
   // The real external MCP adapter uses the same D1 records, but cannot call
   // full-save, tranches, selection updates or any other unrestricted tools.
