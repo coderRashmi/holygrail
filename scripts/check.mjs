@@ -67,9 +67,9 @@ const check=browser(doc,fakeLocation,{addEventListener(){}},{getItem(){}},async(
 
 await check.getRanks()
 assert.equal(nodes.cards.innerHTML.match(/<tr class="tone/g).length,4)
-assert.equal(nodes.sectorTabs.innerHTML.match(/<a /g).length,5)
+assert.equal(nodes.sectorTabs.innerHTML.match(/<a /g).length,6)
 for(const sector of ['industrials','technology','healthcare','financials']){fakeLocation.hash='#'+sector;check.showRanks();assert.equal(nodes.cards.innerHTML.match(/<tr class="tone/g).length,1)}
-console.log('PASS: five sector pages and company rows')
+console.log('PASS: six sector tiles and company rows')
 const set=async (action,keys,label,id=0)=>site.fetch(new Request('https://test/buckets',{method:'POST',headers:{'x-tti':'buckets','oai-authenticated-user-id':'u'},body:JSON.stringify({action,keys,label,id})}),env)
 const get=async()=> (await site.fetch(new Request('https://test/rankings',{headers:{'oai-authenticated-user-id':'u'}}),env)).json()
 assert.equal(summary({company:'Titan Company Ltd',sector:'Consumption'}).bucket,'Jewellery')
