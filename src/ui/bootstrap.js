@@ -1,7 +1,7 @@
 function route(){
  if(start){loadCompany();return}
  $('rankingPage').hidden=false
- $('rankingPage').className=location.hash==='#super20'?'superPage':location.hash==='#dhanwantari'?'winnerPage dhanPage':location.hash==='#winner'?'winnerPage':''
+ $('rankingPage').className=location.hash==='#super20'?'superPage':location.hash==='#dhanwantari'?'winnerPage dhanPage':['#winner','#winner/v2'].includes(location.hash)?'winnerPage':''
  if(location.hash==='#super20'||location.hash==='#business'){sortKey=4;ascending=false}
  $('lookup').value=''
  if(loaded&&location.hash==='#super20')getRanks()

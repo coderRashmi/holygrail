@@ -24,7 +24,7 @@ function sparkSnapshot(v){
 }
 function sparkSummary(v,key){
  const {date,period,counts,rows}=sparkSnapshot(v)
- return {key,date,period,counts,...(v.actionOnly?{actionOnly:true}:{}),neutral:rows.filter(r=>r.status==='Neutral').length}
+ return {key,date,period,counts,statuses:Object.fromEntries(rows.map(r=>[r.code,r.status])),criticalRisk:v.criticalRisk===true||rows.some(r=>r.status==='Adverse'&&r.severity==='Critical'),...(v.actionOnly?{actionOnly:true}:{}),neutral:rows.filter(r=>r.status==='Neutral').length}
 }
 function sparkIndex(period){
  const fy=/^Q([1-4]) FY (\d{4})$/.exec(period)

@@ -5,7 +5,7 @@ function winnerSelection(rows){
 function renderWinners(visible,q){
  const {ranked,winners,reserves}=winnerSelection(savedRows)
  $('pageTitle').textContent='Winner Portfolio'
- $('modes').innerHTML='<a href="#business">Portfolio Universe</a> <a href="#reserves" onclick="document.getElementById(\'reserves\')?.scrollIntoView();return false">Ranked Reserves ↓</a>'
+ $('modes').innerHTML='<a href="#business">Portfolio Universe</a> <a href="#winner/v2">V2 preview</a> <a href="#reserves" onclick="document.getElementById(\'reserves\')?.scrollIntoView();return false">Ranked Reserves ↓</a>'
  $('selection').innerHTML=loaded?ranked.length+' reviewed S2 companies · '+winners.length+' selected · '+reserves.length+' reserves'+(selectionLock?' · Selection frozen during Spark Plug review':''):''
  if(!loaded){$('cards').innerHTML='';return}
  const reason=r=>{

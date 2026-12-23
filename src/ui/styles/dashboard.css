@@ -341,3 +341,17 @@ nav .portfolioNav .superLink:is(:hover,:focus-visible){background:#d9eaff}
 .dhRow small{display:block;color:#526885;margin-top:4px}.dhRow a{font-weight:700;overflow-wrap:anywhere}
 .dhRow .dhMobile{display:none}.dhHead{font-weight:700}.dhDetail{padding:16px;background:#f4f8fc;color:#173864}.dhDetail p{padding:0}
 @media(max-width:760px){.dhRow{grid-template-columns:minmax(0,1.5fr) 1fr 1fr;padding:12px 8px;font-size:13px;gap:6px}.dhRow .dhMobile{display:block}.dhHead{display:none}.dhRow button,.dhRow select{font-size:12px;padding:8px 3px}.portfolioNav{justify-content:center}}
+
+.previewV2>div{overflow:auto}
+.previewV2 table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+.previewV2 :is(th,td){padding:12px 10px;border-bottom:1px solid #dde6ee;vertical-align:top}
+.previewV2 th{background:#eef4fa;color:#284869}
+.previewV2 td:nth-child(2){min-width:160px}
+.previewV2 td:nth-child(6){min-width:255px}
+.previewV2 td:nth-child(7){min-width:135px}
+.previewV2 small{display:block;margin-top:5px;color:#52677c}
+.previewV2 summary{cursor:pointer;color:#174981;margin-top:6px}
+.previewV2 .gis0{color:#057057}
+.previewV2 .gis1{color:#7048a1}
+.previewV2 .gis2{color:#1258a1}
+.previewV2 .riskV2{color:#a12c26}

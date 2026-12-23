@@ -15,6 +15,7 @@ export const shared = [
  'src/domain/assessment/machine-revision.mjs',
  'src/domain/portfolio/selection-engine.mjs',
  'src/domain/portfolio/winner-engine.mjs',
+ 'src/domain/portfolio/winner-v2.mjs',
  'src/domain/reference/pilot-model.js',
  'src/ui/company/detail-view.js',
  'src/domain/reference/technical-snapshots.js',
@@ -33,6 +34,7 @@ export const client = [
  'src/ui/company/legacy-detail-view.js',
  'src/ui/company/detail-controller.js',
  'src/ui/portfolio/winner.js',
+ 'src/ui/portfolio/winner-preview.js',
  'src/ui/portfolio/monthly-view.js',
  'src/ui/portfolio/state.js',
  'src/domain/portfolio/ranking.js',
@@ -78,4 +80,5 @@ export const inlineModules = new Set([
  'src/domain/assessment/machine-revision.mjs',
  'src/domain/portfolio/selection-engine.mjs',
  'src/domain/portfolio/winner-engine.mjs',
+ 'src/domain/portfolio/winner-v2.mjs',
 ])
