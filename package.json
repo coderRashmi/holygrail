@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "research:check": "node scripts/research-check.mjs",
     "generate": "node compose.mjs",
     "build": "bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
