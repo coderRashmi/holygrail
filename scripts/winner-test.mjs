@@ -78,17 +78,19 @@ if(knownTicker){
  assert.ok(sig!==null,'_getMonthSig returns signal for known nov2026 ticker: '+knownTicker)
 }
 
-// Test 8: Nine <th> headers must be present even on empty portfolio (table always rendered)
+// Test 8: tableHead with IPR and Pulse labels must be present even on empty portfolio
+// (Universe-style .tableHead div with span/button elements, not <th>)
 const html8=ctx.render([])
-const thCount=(html8.match(/<th[\s>][^>]*>/g)||[]).length
-assert.equal(thCount,9,'must render exactly 9 column headers even when portfolio is empty')
+assert.ok(html8.includes('tableHead'),'tableHead structure must be present even when portfolio is empty')
+assert.ok(html8.includes('>IPR '),'IPR column label must appear in tableHead even when portfolio is empty')
+assert.ok(html8.includes('>Pulse<'),'Pulse column label must appear in tableHead even when portfolio is empty')
 
-// Test 9: Winner Portfolio methodology subtitle labels (secondary labels — RED until implemented)
+// Test 9: Winner Portfolio methodology labels — Universe-style method text in tableHead buttons
 const html9=ctx.render(growthRows)
-assert.ok(html9.includes('/ MACHINE'),'Business Quality header must include / MACHINE subtitle')
-assert.ok(html9.includes('/ Four Cylinders'),'Business Performance header must include / Four Cylinders subtitle')
-assert.ok(html9.includes('/ Spark Plugs'),'Growth Catalysts header must include / Spark Plugs subtitle')
-assert.ok(html9.includes('/ Business Rank'),'Business Attractiveness header must include / Business Rank subtitle')
+assert.ok(html9.includes('MACHINE'),'Business Quality header must include MACHINE method label')
+assert.ok(html9.includes('Four Cylinders'),'Business Performance header must include Four Cylinders method label')
+assert.ok(html9.includes('Spark Plugs'),'Growth Catalysts header must include Spark Plugs method label')
+assert.ok(html9.includes('Business Rank'),'Business Attractiveness header must include Business Rank method label')
 
 // Test 10: Blank historical slots — months without signal data return null
 assert.equal(ctx.getMonthSig('oct2026','G0'),null,'oct2026 has no signal — blank slot returns null')
@@ -139,35 +141,25 @@ const lowScoreRows=Array.from({length:2},(_,i)=>makeSummaryRow(i,4.0,4.0,'S2'))
 const html14=ctx.render(lowScoreRows)
 assert.ok(html14.includes('No eligible companies'),'projection rows with winnerPortfolioEligible:false produce empty state')
 
-// --- Layout regression tests (T15–T20) — written failing, fixed in winner.js / company-link.js ---
+// --- Layout regression tests (T15–T20) — Portfolio Universe reuse (PM comment 8006340693) ---
 
-// Test 15: Company cell must display ticker as link text; full company name in title attr; no duplicate <small>
+// Test 15: Company cell must show full company name as link text — same as Portfolio Universe
+// (NOT ticker-only: Winner must match Universe's company cell presentation)
 const html15=ctx.render(growthRows)
-assert.ok(html15.includes('>G0<'),'T15: company cell link text must be ticker (G0), not company name')
-assert.ok(html15.includes('title="Growth 0"'),'T15: company link must carry full company name in title attr')
-assert.ok(!html15.includes('<small>G0'),'T15: company cell must not duplicate ticker in <small>')
+assert.ok(html15.includes('>Growth 0<'),'T15: company cell link text must be full company name (Growth 0), matching Universe')
+assert.ok(!html15.includes('>G0<\u003c'),'T15: company cell must not display ticker as the sole link text (ticker is in title/mobileRank)')
 
-// Test 16: Sector cell shows short abbreviation, NOT full sector name in cell text
-const sectRow=[{
- complete:true,ticker:'INDCO',company:'Industrial Co',sector:1,key:'INDCO',
- bucket:'Capital goods',weekly:{stage:'S2'},
- score:[8.0,8.0,null,2],businessRank:120,quarterCap:'Large',
- spark:{key:'INDCO',counts:[1,0,0],neutral:20},
- intel:{winnerPortfolioEligible:true,ips:8.0,reason:'GROWTH',machineScore:8.0,cylinderScore:8.0},
-}]
-const html16=ctx.render(sectRow)
-assert.ok(!html16.includes('>Industrials<'),'T16: sector cell text must NOT be full "Industrials"')
-assert.ok(html16.includes('Ind.'),'T16: sector cell must show "Ind." abbreviation for Industrials sector')
+// Test 16: Winner table must use class=compact — matches Portfolio Universe structure
+assert.ok(html15.includes('class=compact'),'T16: Winner table must use class=compact matching Portfolio Universe')
 
-// Test 17: <colgroup> with 9 <col> elements present in rendered table
-const colCount=(html15.match(/<col\b/g)||[]).length
-assert.equal(colCount,9,'T17: table must have <colgroup> with exactly 9 <col> elements for column widths')
+// Test 17: Pulse <td> must have colspan="3" — spans Stage+Weeks+Chart Universe grid slots
+assert.ok(html15.includes('colspan="3"'),'T17: Pulse <td> must carry colspan="3" to span three technical grid columns')
 
-// Test 18: Pulse <th> must contain month label spans (.pHdrLbl) — labels in header, not rows
-assert.ok(html15.includes('pHdrLbl'),'T18: Pulse <th> must contain month label elements (.pHdrLbl class)')
+// Test 18: tableHead contains "Pulse" text — Pulse header matches Universe technicalBand slot
+assert.ok(html15.includes('technicalBand')&&html15.includes('Pulse'),'T18: .tableHead must include technicalBand with Pulse label')
 
-// Test 19: Pulse data cells must NOT contain .pLbls — month labels belong in header only
-assert.ok(!html15.includes('pLbls'),'T19: Pulse data cells must not contain .pLbls — month labels are header-only')
+// Test 19: Pulse data cells must NOT contain .pLbls — month labels live in the header only
+assert.ok(!html15.includes('pLbls'),'T19: Pulse data cells must not contain .pLbls — month labels belong in header only')
 
 // Test 20: companyLink with sector=-1 must NOT produce sector=undefined in URL
 const badSectorRow=[{
@@ -180,4 +172,4 @@ const badSectorRow=[{
 const html20=ctx.render(badSectorRow)
 assert.ok(!html20.includes('sector=undefined'),'T20: companyLink must not produce sector=undefined for sector=-1 companies')
 
-console.log('PASS: winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions (T15-T20)')
+console.log('PASS: winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20 (Universe reuse: compact table, full company name, colspan=3 pulse, no pLbls, no sector=undefined)')

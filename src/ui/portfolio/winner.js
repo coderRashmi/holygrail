@@ -1,17 +1,9 @@
-// winner.js — single consolidated Winner Portfolio per PM spec 8003417191
+// winner.js — Winner Portfolio using Portfolio Universe visual language (PM spec 8006340693)
+// Same .compact table + .tableHead structure as Portfolio Universe.
+// Two differences only: IPR as first column, rolling 3-month Pulse as last column (colspan="3").
 // Classification is computed server-side (rankings.js). Each row carries r.intel{} with
 // winnerPortfolioEligible, ips, machineScore, cylinderScore. rankByIPS, snapshot, capOf,
-// sectors, companyLink, esc, momentumBar, normalize: bundle globals.
-
-function shortSector(s) {
- if (!s) return '—'
- if (/^Consumption/.test(s)) return 'Cons.'
- if (/^Industrial/.test(s)) return 'Ind.'
- if (/^Healthcare/.test(s)) return 'Health.'
- if (/^Technolog/.test(s)) return 'Tech.'
- if (/^Financial/.test(s)) return 'Fin.'
- return s.slice(0, 7)
-}
+// sectors, companyLink, esc, momentumBar, normalize, displayDate: bundle globals.
 
 // Compatibility shim: monthly-view.js dhanRows calls winnerSelection(rows).ranked
 // selectWinners, selectionLock, lockedRows are from selection-engine.mjs and state.js (bundle scope)
@@ -59,7 +51,6 @@ function applyWinnerSort(rows, { col, dir }) {
   let av, bv
   if (col === 'ipr') { av = a.ipr; bv = b.ipr }
   else if (col === 'company') { av = a.company; bv = b.company }
-  else if (col === 'sector') { av = a.sectorName; bv = b.sectorName }
   else if (col === 'cap') {
    av = a.cap != null ? (capOrder[a.cap] ?? null) : null
    bv = b.cap != null ? (capOrder[b.cap] ?? null) : null
@@ -143,7 +134,8 @@ function pulseCell(r) {
   return '<div class="dhDetail" data-month="' + m.key + '" hidden><b>' + m.label + ' ' + m.year + ' · ' + esc(ticker) + '</b>' + info + counter + '<a href="' + companyLink(r) + '">Company research →</a></div>'
  }).join('')
 
- return '<td class="pulse"><div class="pDots">' + dots + '</div>' + panels + '</td>'
+ // colspan="3": spans Stage + Weeks + Chart column slots from Universe grid
+ return '<td colspan="3" class="pulse"><div class="pDots">' + dots + '</div>' + panels + '</td>'
 }
 
 function renderWinners(visible, q) {
@@ -155,31 +147,33 @@ function renderWinners(visible, q) {
  const eligible = growthRows.filter(r => r.ipr !== null).length
  $('selection').textContent = eligible + ' companies eligible · Stage 2 · ranked by IPS'
 
- const cols = [
-  { key: 'ipr', label: 'IPR' },
-  { key: 'company', label: 'Company' },
-  { key: 'sector', label: 'Sector' },
-  { key: 'cap', label: 'Market Cap' },
-  { key: 'bq', label: 'Business Quality', sub: 'MACHINE' },
-  { key: 'bp', label: 'Business Performance', sub: 'Four Cylinders' },
-  { key: 'catalysts', label: 'Growth Catalysts', sub: 'Spark Plugs' },
-  { key: 'battr', label: 'Business Attractiveness', sub: 'Business Rank' },
-  { key: 'pulse', label: 'Pulse' },
- ]
+ const months = _winnerRollingMonths()
+ const monthLabels = months.map(m => m.label).join(' | ')
 
- const headers = cols.map(c => {
-  const active = winnerSort.col === c.key
-  const arrow = active ? (winnerSort.dir === 'asc' ? ' ↑' : ' ↓') : ''
-  if (c.sub) {
-   return '<th onclick="sortWinner(\'' + c.key + '\')" style="cursor:pointer"><strong>' + c.label + '</strong><span class="method">/ ' + c.sub + arrow + '</span></th>'
-  }
-  if (c.key === 'pulse') {
-   const pMonths = _winnerRollingMonths()
-   const hdrLbls = pMonths.map(m => '<span class="pHdrLbl">' + m.label + '</span>').join('')
-   return '<th onclick="sortWinner(\'pulse\')" style="cursor:pointer">Pulse' + (active ? arrow : '') + '<div class="pHdrLbls">' + hdrLbls + '</div></th>'
-  }
-  return '<th onclick="sortWinner(\'' + c.key + '\')" style="cursor:pointer">' + c.label + arrow + '</th>'
- }).join('')
+ // Sort helpers
+ const sa = (col) => winnerSort.col === col ? (winnerSort.dir === 'asc' ? '↑' : '↓') : '↕'
+ const sc = (col) => winnerSort.col === col ? 'active' : ''
+
+ // tableHead: same structure as Portfolio Universe
+ // identity spans 2 (IPR + Company), quarterBand spans 5 (Cap + 4 scores), technicalBand spans 3 (Pulse)
+ const winnerHead = '<div class="tableHead">' +
+  '<div class="identity">Company Profile</div>' +
+  '<div class="quarterBand">Fundamental Analysis</div>' +
+  '<div class="technicalBand">Pulse <small>· ' + esc(monthLabels) + '</small></div>' +
+  '<span onclick="sortWinner(\'ipr\')" style="cursor:pointer">IPR ' + sa('ipr') + '</span>' +
+  '<span>Company</span>' +
+  '<span>Market Cap</span>' +
+  '<button onclick="sortWinner(\'bp\')" aria-label="Sort by Business Performance" class="' + sc('bp') + '">' +
+   '<strong>Business Performance</strong><span class="method">Four Cylinders ' + sa('bp') + '</span></button>' +
+  '<button onclick="sortWinner(\'bq\')" aria-label="Sort by Business Quality" class="' + sc('bq') + '">' +
+   '<strong>Business Quality</strong><span class="method">MACHINE ' + sa('bq') + '</span></button>' +
+  '<button onclick="sortWinner(\'catalysts\')" aria-label="Sort by Growth Catalysts" class="' + sc('catalysts') + '">' +
+   '<strong>Growth Catalysts</strong><span class="method">Spark Plugs ' + sa('catalysts') + '</span>' + sparkLegend + '</button>' +
+  '<button onclick="sortWinner(\'battr\')" aria-label="Sort by Business Attractiveness" class="' + sc('battr') + '">' +
+   '<strong>Business Attractiveness</strong><span class="method">Business Rank ' + sa('battr') + '</span></button>' +
+  '<button onclick="sortWinner(\'pulse\')" style="grid-column:span 3" class="' + sc('pulse') + '">' +
+   '<strong>Pulse</strong><span class="method">' + esc(monthLabels) + '</span></button>' +
+  '</div>'
 
  const filtered = applyWinnerSort(
   growthRows.filter(r => visible(r) && (!q || [r.company, r.ticker].some(s => normalize(s || '').includes(q)))),
@@ -187,27 +181,31 @@ function renderWinners(visible, q) {
  )
 
  const rows = filtered.map(r => {
+  const toneClass = 'tone' + (r.ipr != null ? Math.min(5, r.ipr) : 0)
   const iprCell = r.ipr !== null ? '<td>' + r.ipr + '</td>' : '<td class="missing">—</td>'
-  const companyCell = '<td><a href="' + companyLink(r) + '" title="' + esc(r.company) + '">' + esc(r.ticker) + '</a></td>'
-  const sectorCell = '<td class="wSector" title="' + esc(r.sectorName || '') + '">' + shortSector(r.sectorName) + '<small>' + esc(r.bucket || '') + '</small></td>'
-  const capCell = '<td>' + esc(r.cap || '—') + '</td>'
-  const bqCell = r.machine !== null && Number.isFinite(r.machine) ? '<td>' + r.machine.toFixed(1) + '</td>' : '<td class="missing">—</td>'
-  const bpCell = r.four !== null && Number.isFinite(r.four) ? '<td>' + r.four.toFixed(1) + '</td>' : '<td class="missing">—</td>'
+  const dateTitle = typeof displayDate === 'function' ? displayDate(r.date || '') : (r.date || '')
+  const link = '<a title="' + esc(dateTitle) + '" href="' + companyLink(r) + '">' + esc(r.company) + '</a>'
+  const sectorLabel = r.sectorName ? '<small class="profileSector">' + esc(r.sectorName) + '</small>' : ''
+  const companyCell = '<td><span class="mobileRank">' + (r.ipr ? '#' + r.ipr + ' · ' : '') + '</span>' + link + sectorLabel + '</td>'
+  const capCell = '<td data-label="Market cap">' + esc(capOf(r) || '—') + '</td>'
+  const bpCell = '<td>' + (r.four !== null && Number.isFinite(r.four) ? r.four.toFixed(1) : '—') + '</td>'
+  const bqCell = '<td>' + (r.machine !== null && Number.isFinite(r.machine) ? r.machine.toFixed(1) : '—') + '</td>'
   const catalystsCell = '<td>' + (r.spark ? momentumBar(r.company, r.spark) : '—') + '</td>'
-  const bRankLink = '#rank/' + encodeURIComponent(r.ticker)
-  const battrCell = r.businessRank != null ? '<td><a href="' + bRankLink + '">' + r.businessRank + '</a></td>' : '<td class="missing">—</td>'
-  const pulseCol = pulseCell(r)
-  return '<tr>' + iprCell + companyCell + sectorCell + capCell + bqCell + bpCell + catalystsCell + battrCell + pulseCol + '</tr>'
+  const battrCell = r.businessRank != null
+   ? '<td><a href="' + companyLink(r) + '&amp;view=business">' + r.businessRank + '</a></td>'
+   : '<td class="missing">—</td>'
+  return '<tr class="' + toneClass + '">' + iprCell + companyCell + capCell + bpCell + bqCell + catalystsCell + battrCell + pulseCell(r) + '</tr>'
  }).join('')
+
+ const emptyRow = filtered.length === 0
+  ? '<tr><td colspan="10" style="text-align:center;padding:16px">' + (growthRows.length ? 'No matches.' : 'No eligible companies in this period.') + '</td></tr>'
+  : ''
 
  const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p>Eligible companies meet Business Quality (MACHINE ≥ 6) and Business Performance (Four Cylinders ≥ 6) thresholds with confirmed Stage 2. Companies are ranked by investment priority (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
 
- const emptyRow = filtered.length === 0
-  ? '<tr><td colspan="9" style="text-align:center;padding:16px">' + (growthRows.length ? 'No matches.' : 'No eligible companies in this period.') + '</td></tr>'
-  : ''
- const colgroup = '<colgroup><col style="width:5%"><col style="width:13%"><col style="width:10%"><col style="width:8%"><col style="width:12%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:15%"></colgroup>'
  $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Winner Portfolio <span>' + eligible + '</span></h3></header>' +
-  '<div tabindex="0"><table>' + colgroup + '<thead><tr>' + headers + '</tr></thead><tbody>' + rows + emptyRow + '</tbody></table></div>' +
+  winnerHead +
+  '<table class=compact><tbody>' + rows + emptyRow + '</tbody></table>' +
   '</section>'
 }
 
