@@ -1,6 +1,6 @@
 // winner.js — Winner Portfolio using Portfolio Universe visual language (PM spec 8006340693)
 // Same .compact table + .tableHead structure as Portfolio Universe.
-// Two differences only: IPR as first column, rolling 3-month Pulse as last column (colspan="3").
+// Two differences only: IPR as first column, reverse-chronological monthly Pulse history (colspan="3").
 // Classification is computed server-side (rankings.js). Each row carries r.intel{} with
 // winnerPortfolioEligible, ips, machineScore, cylinderScore. rankByIPS, snapshot, capOf,
 // sectors, companyLink, esc, momentumBar, normalize, displayDate: bundle globals.
@@ -60,8 +60,8 @@ function applyWinnerSort(rows, { col, dir }) {
   else if (col === 'catalysts') { av = a.spark?.counts?.[0] ?? null; bv = b.spark?.counts?.[0] ?? null }
   else if (col === 'battr') { av = a.businessRank; bv = b.businessRank }
   else if (col === 'pulse') {
-   const months = _winnerRollingMonths()
-   const latestKey = months[months.length - 1].key
+   const months = _allHistoricalMonths()
+   const latestKey = months[0].key // newest first, index 0 is latest
    const sa = _getMonthSig(latestKey, a.ticker)?.status
    const sb = _getMonthSig(latestKey, b.ticker)?.status
    av = sa != null && sa !== 'Pending' ? (pulseOrder[sa] ?? null) : null
@@ -76,54 +76,56 @@ function applyWinnerSort(rows, { col, dir }) {
  })
 }
 
-function _winnerRollingMonths() {
- // Asia/Kolkata = UTC+5:30, derive rolling 3 months chronologically
+function _allHistoricalMonths() {
+ // Returns all months from Nov 2026 (first month with signal data) to current Kolkata month.
+ // Newest first (reverse chronological order). Insert new months at the beginning as they arrive.
+ const START_YEAR = 2026, START_MONTH = 10 // November = month index 10 (0-based)
  const now = new Date()
  const kolStr = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
  const kolNow = new Date(kolStr)
+ const monNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
  const months = []
- for (let i = 2; i >= 0; i--) {
-  const y = kolNow.getFullYear()
-  const d = new Date(y, kolNow.getMonth() - i, 1)
-  const mon = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][d.getMonth()]
-  const yr = d.getFullYear()
-  const key = mon + yr  // e.g. 'nov2026', 'oct2026', 'dec2026'
-  const label = mon.charAt(0).toUpperCase() + mon.slice(1) // e.g. 'Nov'
-  months.push({ key, label, year: yr, month: d.getMonth() })
+ let y = kolNow.getFullYear(), m = kolNow.getMonth()
+ while (y > START_YEAR || (y === START_YEAR && m >= START_MONTH)) {
+  const mon = monNames[m]
+  months.push({ key: mon + y, label: mon.charAt(0).toUpperCase() + mon.slice(1), year: y, month: m })
+  if (m === 0) { m = 11; y-- } else { m-- }
  }
- return months
+ return months // newest first
 }
 
 function _getMonthSig(monthKey, ticker) {
- // Looks up the signal for a ticker in a named monthly signals global.
- // Currently novSignals exists (Nov 2026). Future months follow the same naming pattern.
- // e.g. monthKey='nov2026' → looks for novSignals global
- let signals = null
- if (monthKey === 'nov2026' && typeof novSignals !== 'undefined') signals = novSignals
- // Forward compatibility: when compose.mjs adds oct2026Signals, dec2026Signals etc,
- // add matching conditions here. The monthlySignals registry approach is preferred
- // once multiple months exist.
+ // Map monthKey → signal global. Naming convention: 'nov2026' → novSignals, 'dec2026' → decSignals.
+ // Add new entries here as monthly signal globals are added to the bundle.
+ const registry = {
+  'nov2026': typeof novSignals !== 'undefined' ? novSignals : null,
+  'dec2026': typeof decSignals !== 'undefined' ? decSignals : null,
+ }
+ const signals = registry[monthKey] || null
  return signals ? signals[ticker] || null : null
 }
 
 function pulseCell(r) {
  const ticker = r.ticker
- const months = _winnerRollingMonths()
+ const months = _allHistoricalMonths()
  const dotColors = { Add: 'green', Hold: 'blue', Exit: 'red' }
  const weekly = typeof snapshot === 'function' ? snapshot(r) : null
  const weeksLine = weekly?.weeks != null ? ' · ' + weekly.weeks + ' wks S2' + (weekly.manual ? ' (manual)' : '') : ''
 
- // Each month: individual dot button (if signal) or blank span
- const dots = months.map(m => {
+ // One button per month, newest first. .latest marks the most recent month.
+ const buttons = months.map((m, i) => {
   const sig = _getMonthSig(m.key, ticker)
-  if (!sig || !sig.status || sig.status === 'Pending') {
-   return '<span class="pDot blank" title="' + m.label + '"></span>'
-  }
-  const cls = dotColors[sig.status] || 'grey'
-  return '<button class="pDot ' + cls + '" data-month="' + m.key + '" onclick="togglePulse(this)" aria-label="' + esc(ticker) + ' ' + m.label + ' · ' + esc(sig.status) + '" aria-expanded="false"></button>'
+  const hasSignal = sig && sig.status && sig.status !== 'Pending'
+  const dotCls = hasSignal ? (dotColors[sig.status] || 'grey') : 'blank'
+  const statusLabel = hasSignal ? sig.status : 'Pending'
+  const latestCls = i === 0 ? ' latest' : ''
+  return '<button class="pMonth' + latestCls + '" data-month="' + m.key +
+   '" onclick="togglePulse(this)" aria-label="' + esc(ticker) + ' ' + m.label + ' · ' + esc(statusLabel) + '"' +
+   ' aria-expanded="false"><span class="pMonthLbl">' + m.label + '</span>' +
+   '<span class="pDot ' + dotCls + '"></span></button>'
  }).join('')
 
- // Per-month detail panels (one per valid signal)
+ // Per-month detail panels (hidden until clicked)
  const panels = months.map(m => {
   const sig = _getMonthSig(m.key, ticker)
   if (!sig || !sig.status || sig.status === 'Pending') return ''
@@ -135,7 +137,7 @@ function pulseCell(r) {
  }).join('')
 
  // colspan="3": spans Stage + Weeks + Chart column slots from Universe grid
- return '<td colspan="3" class="pulse"><div class="pDots">' + dots + '</div>' + panels + '</td>'
+ return '<td colspan="3" class="pulse"><div class="pTimeline">' + buttons + '</div>' + panels + '</td>'
 }
 
 function renderWinners(visible, q) {
@@ -147,8 +149,9 @@ function renderWinners(visible, q) {
  const eligible = growthRows.filter(r => r.ipr !== null).length
  $('selection').textContent = eligible + ' companies eligible · Stage 2 · ranked by IPS'
 
- const months = _winnerRollingMonths()
- const monthLabels = months.map(m => m.label).join(' | ')
+ const months = _allHistoricalMonths()
+ // Show latest 3 month labels in the band header
+ const monthLabels = months.slice(0, 3).map(m => m.label).join(' | ')
 
  // Sort helpers
  const sa = (col) => winnerSort.col === col ? (winnerSort.dir === 'asc' ? '↑' : '↓') : '↕'
@@ -215,7 +218,13 @@ function togglePulse(button) {
  if (!cell || !monthKey) return
  const panel = cell.querySelector('.dhDetail[data-month="' + monthKey + '"]')
  if (!panel) return
- cell.querySelectorAll('.dhDetail').forEach(p => { if (p !== panel) p.hidden = true })
- panel.hidden = !panel.hidden
- button.setAttribute('aria-expanded', String(!panel.hidden))
+ const closing = !panel.hidden
+ // Collapse all panels and deactivate all month buttons
+ cell.querySelectorAll('.dhDetail').forEach(p => { p.hidden = true })
+ cell.querySelectorAll('.pMonth').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-expanded', 'false') })
+ if (!closing) {
+  panel.hidden = false
+  button.classList.add('active')
+  button.setAttribute('aria-expanded', 'true')
+ }
 }

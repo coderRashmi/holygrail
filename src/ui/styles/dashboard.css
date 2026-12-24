@@ -301,10 +301,21 @@ nav .info{margin-left:0}
 .pLbl{font-size:10px;color:#8aabbf;font-variant-numeric:tabular-nums;min-width:24px;text-align:center}
 .pulse button{background:none;border:none;padding:2px 0;cursor:pointer;display:flex;justify-content:space-evenly;width:100%}
 .pulse button .pDot{margin:0 2px}
-/* Individual pulse dot buttons */
+/* Individual pulse dot buttons (legacy .pDots structure) */
 .pDots button.pDot{border:none;padding:0;cursor:pointer;width:9px;height:9px;border-radius:50%}
 /* Pulse column spans the three technical slots (Stage + Weeks + Chart) */
 #cards .compact td[colspan="3"]{grid-column:span 3}
+/* Pulse monthly history bar — horizontal scrollable, newest first */
+.pTimeline{display:flex;overflow-x:auto;gap:4px;padding:2px 0 4px;scrollbar-width:thin;scrollbar-color:#c4d7ed transparent;-webkit-overflow-scrolling:touch}
+.pTimeline::-webkit-scrollbar{height:3px}
+.pTimeline::-webkit-scrollbar-thumb{background:#c4d7ed;border-radius:2px}
+/* .pulse .pMonth specificity (0,2,0) overrides .pulse button (0,1,1) from legacy rule */
+.pulse .pMonth{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:40px;padding:4px 7px;border-radius:8px;border:1px solid #d6e3f6;background:#f4f8fe;color:#254875;font-size:11px;cursor:pointer;line-height:1;transition:background .15s,border-color .15s}
+.pulse .pMonth:hover{background:#e1efff;border-color:#a0bdd8}
+.pulse .pMonth.latest{border-color:#416bff;color:#2040a8}
+.pulse .pMonth.active{background:#164c87;color:white;border-color:#164c87}
+.pulse .pMonth.active .pDot{outline:2px solid rgba(255,255,255,.4);outline-offset:1px}
+.pMonthLbl{font-weight:650;font-size:11px;white-space:nowrap}
 .winRules{padding:12px 16px;border:1px solid #d6e3f6;border-radius:12px;background:#f4f8fe;color:#254875}
 .winRules summary{cursor:pointer;font-weight:650}
 .winGrid{margin:18px 0 30px;border-radius:15px;overflow:hidden;border:1px solid #d1deef;scroll-margin-top:16px;background:white}

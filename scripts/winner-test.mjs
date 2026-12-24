@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import site from '../worker/index.js'
 const script=(await (await site.fetch(new Request('https://test/'),{})).text()).split('<script>')[1].split('</script>')[0]
 const nodes={},document={getElementById:id=>nodes[id]??={innerHTML:'',textContent:'',setAttribute(){}}}
-// Inject helper returning rendered HTML and exposed globals for sort state and rolling month helpers
-const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,rollingMonths:_winnerRollingMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{}}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
+// Inject helper returning rendered HTML and exposed globals for sort state and history month helpers
+const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{}}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
 
 // Server-projection format rows: rankings.js computes intel server-side from full v.
 // Fixtures match the compact projection contract: score[], spark{counts,statuses?}, intel{}.
@@ -58,14 +58,18 @@ ctx.sortBy('ipr')
 const html5=ctx.render(growthRows)
 assert.ok(html5.includes('<td>1</td>'),'IPR 1 appears in ascending ipr sort')
 
-// Test 6: _winnerRollingMonths returns exactly 3 months in chronological order
-const months=ctx.rollingMonths()
-assert.equal(months.length,3,'_winnerRollingMonths returns exactly 3 months')
+// Test 6: _allHistoricalMonths — all months from Nov 2026 newest first
+const months=ctx.historyMonths()
+// As of test date 2026-12-24 (Kolkata): Dec 2026, Nov 2026 = at least 2 months
+assert.ok(months.length>=2,'_allHistoricalMonths returns at least 2 months (Nov 2026 + current)')
+// Must be newest first (reverse chronological)
 for(let i=0;i<months.length-1;i++){
  const dateA=new Date(months[i].year,months[i].month)
  const dateB=new Date(months[i+1].year,months[i+1].month)
- assert.ok(dateA<=dateB,'months must be in chronological order: '+months[i].key+' <= '+months[i+1].key)
+ assert.ok(dateA>=dateB,'months must be newest first: '+months[i].key+' >= '+months[i+1].key)
 }
+// Nov 2026 must be the last (oldest) entry
+assert.equal(months[months.length-1].key,'nov2026','last entry must be nov2026 (oldest)')
 assert.ok(months.every(m=>m.key&&m.label&&m.year>2000&&m.month>=0&&m.month<=11),'each month has key, label, year, month fields')
 
 // Test 7: _getMonthSig for unknown month returns null; known nov2026 ticker returns signal
@@ -172,4 +176,40 @@ const badSectorRow=[{
 const html20=ctx.render(badSectorRow)
 assert.ok(!html20.includes('sector=undefined'),'T20: companyLink must not produce sector=undefined for sector=-1 companies')
 
-console.log('PASS: winner — no tabs, IPR ranking, sort state, rolling months, monthly signal lookup, 9-headers, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20 (Universe reuse: compact table, full company name, colspan=3 pulse, no pLbls, no sector=undefined)')
+// --- Monthly history bar tests (T21–T27) — permanent reverse-chronological Pulse timeline ---
+
+// Test 21: pTimeline replaces pDots — new container exists, old container absent
+const html21=ctx.render(growthRows)
+assert.ok(html21.includes('pTimeline'),'T21: pTimeline container must exist in pulse cells')
+assert.ok(!html21.includes('class="pDots"'),'T21: old pDots container class must not appear in rendered output')
+
+// Test 22: Both Nov 2026 and Dec 2026 appear in history (and in the rendered pTimeline)
+const histMonths=ctx.historyMonths()
+assert.ok(histMonths.some(m=>m.key==='nov2026'),'T22: Nov 2026 must appear in historical months')
+assert.ok(histMonths.some(m=>m.key==='dec2026'),'T22: Dec 2026 must appear in historical months (current month as of 2026-12-24)')
+assert.ok(html21.includes('data-month="nov2026"'),'T22: nov2026 month button must exist in rendered pTimeline')
+assert.ok(html21.includes('data-month="dec2026"'),'T22: dec2026 month button must exist in rendered pTimeline')
+
+// Test 23: Dec 2026 is first (latest) entry and Nov 2026 is last (oldest) as of 2026-12-24
+assert.equal(histMonths[0].key,'dec2026','T23: Dec 2026 must be first (latest) entry as of test date 2026-12-24')
+assert.equal(histMonths[histMonths.length-1].key,'nov2026','T23: Nov 2026 must be last (oldest) entry')
+
+// Test 24: History does not include pre-history months (Oct 2026 or earlier)
+assert.ok(!histMonths.some(m=>m.key==='oct2026'),'T24: Oct 2026 must not appear — history starts at Nov 2026')
+assert.ok(!histMonths.some(m=>m.year<2026),'T24: no months before 2026')
+
+// Test 25: Latest month button carries "latest" CSS class
+assert.ok(html21.includes('pMonth latest'),'T25: latest month must have CSS class "latest" on the pMonth button')
+
+// Test 26: No month is pre-selected on render (no "active" class initially)
+assert.ok(!html21.includes('pMonth latest active'),'T26: latest month must not start pre-selected')
+assert.ok(!html21.includes('"pMonth active"')&&!html21.includes("'pMonth active'"),'T26: no pMonth button starts with active class on initial render')
+
+// Test 27: pTimeline buttons have correct onclick and aria attributes
+const pMonthCount=(html21.match(/class="pMonth/g)||[]).length
+// 5 eligible rows × 2 months (dec2026 + nov2026) = 10 pMonth buttons
+assert.ok(pMonthCount>0,'T27: pMonth buttons must exist in rendered output')
+assert.ok(html21.includes('onclick="togglePulse(this)"'),'T27: pMonth buttons must call togglePulse')
+assert.ok(html21.includes('aria-expanded="false"'),'T27: pMonth buttons must have aria-expanded="false" initially')
+
+console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly history bar T21-T27')
