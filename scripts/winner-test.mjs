@@ -381,4 +381,29 @@ assert.ok(html45.includes('Quarterly Performance History'),'T45: QoQ placeholder
 assert.ok(html45.includes('future release'),'T45: QoQ placeholder must mention future release')
 assert.ok(html45.includes('#winner'),'T45: QoQ placeholder must include back-link to Winner Portfolio')
 
-console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly signal columns T21-T27, stage intel + combined filter T28-T32, new features T33-T40, wave-2 T41-T45')
+// --- Sector-sensitive summary counts (T46–T47) ---
+// growthRows sectors: G0=0(Consumption/Large), G1=1(Industrials/Mid), G2=2(Healthcare/Small),
+//                    G3=3(Technology/Large), G4=4(Financials/Mid)
+
+// Test 46: All Sectors — cap distribution reflects all 5 eligible companies
+ctx.reset()
+const html46=ctx.render(growthRows)
+assert.ok(html46.includes('aria-label="2 Large-cap"'),'T46: All Sectors — Large cap count must be 2')
+assert.ok(html46.includes('aria-label="2 Mid-cap"'),'T46: All Sectors — Mid cap count must be 2')
+assert.ok(html46.includes('aria-label="1 Small-cap"'),'T46: All Sectors — Small cap count must be 1')
+
+// Test 47: Sector 0 (Consumption) — cap distribution shows only G0 (Large)
+ctx.selectSector(0)
+const html47=ctx.render(growthRows)
+assert.ok(html47.includes('aria-label="1 Large-cap"'),'T47: Consumption sector — Large cap count must be 1 (G0 only)')
+assert.ok(html47.includes('aria-label="0 Mid-cap"'),'T47: Consumption sector — Mid cap count must be 0')
+assert.ok(html47.includes('aria-label="0 Small-cap"'),'T47: Consumption sector — Small cap count must be 0')
+// Sector 1 (Industrials) — only G1 (Mid)
+ctx.selectSector(1)
+const html47b=ctx.render(growthRows)
+assert.ok(html47b.includes('aria-label="0 Large-cap"'),'T47b: Industrials sector — Large cap count must be 0')
+assert.ok(html47b.includes('aria-label="1 Mid-cap"'),'T47b: Industrials sector — Mid cap count must be 1 (G1 only)')
+assert.ok(html47b.includes('aria-label="0 Small-cap"'),'T47b: Industrials sector — Small cap count must be 0')
+ctx.reset()
+
+console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly signal columns T21-T27, stage intel + combined filter T28-T32, new features T33-T40, wave-2 T41-T45, sector-sensitive counts T46-T47')

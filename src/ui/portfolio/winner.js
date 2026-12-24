@@ -225,9 +225,10 @@ function _capDistribution(rows) {
 }
 
 function buildPulseFilterSection(allRows, visibleMonths) {
+ const sectorRows = selectedSectorFilter !== null ? allRows.filter(r => r.sector === selectedSectorFilter) : allRows
  const refMonth = visibleMonths.find(m => m !== null) || _allHistoricalMonths()[0]
- const sigDist = refMonth ? _signalDistribution(allRows, refMonth.key) : { Add: 0, Hold: 0, Exit: 0, Pending: allRows.length }
- const capDist = _capDistribution(allRows)
+ const sigDist = refMonth ? _signalDistribution(sectorRows, refMonth.key) : { Add: 0, Hold: 0, Exit: 0, Pending: sectorRows.length }
+ const capDist = _capDistribution(sectorRows)
  const all = _allHistoricalMonths()
  const maxOffset = Math.max(0, all.length - 3)
  const canPrev = selectedMonthOffset < maxOffset
