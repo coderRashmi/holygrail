@@ -3,7 +3,7 @@ import site from '../worker/index.js'
 const script=(await (await site.fetch(new Request('https://test/'),{})).text()).split('<script>')[1].split('</script>')[0]
 const nodes={},document={getElementById:id=>nodes[id]??={innerHTML:'',textContent:'',setAttribute(){}}}
 // Inject helper returning rendered HTML and exposed globals for sort state and filter helpers
-const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{},selectSignal:selectPulseSignal,selectCap:selectCapFilter,shiftOffset:shiftMonthOffset,reset:resetWinnerFilters,getFilterState:()=>({signal:selectedPulseSignal,cap:selectedCapFilter,offset:selectedMonthOffset}),signalDist:_signalDistribution,capDist:_capDistribution,getVisibleMonths:getVisibleMonths}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
+const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},renderQoq:ticker=>{renderQoqPlaceholder(ticker);return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{},selectSignal:selectPulseSignal,selectCap:selectCapFilter,selectSector:selectSectorFilter,shiftOffset:shiftMonthOffset,reset:resetWinnerFilters,getFilterState:()=>({signal:selectedPulseSignal,cap:selectedCapFilter,sector:selectedSectorFilter,offset:selectedMonthOffset}),signalDist:_signalDistribution,capDist:_capDistribution,getVisibleMonths:getVisibleMonths}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
 
 // Server-projection format rows: rankings.js computes intel server-side from full v.
 // Fixtures match the compact projection contract: score[], spark{counts,statuses?}, intel{}.
@@ -147,19 +147,22 @@ assert.ok(html14.includes('No eligible companies'),'projection rows with winnerP
 
 // --- Layout regression tests (T15–T20) — Portfolio Universe reuse (PM comment 8006340693) ---
 
-// Test 15: Company cell must show full company name as link text — same as Portfolio Universe
-// (NOT ticker-only: Winner must match Universe's company cell presentation)
+// Test 15: Company cell shows NSE ticker symbol as primary link; company name as profileCompany subtitle
+// (PO master req §4: "If a company has an NSE listing, display its NSE ticker")
 const html15=ctx.render(growthRows)
-assert.ok(html15.includes('>Growth 0<'),'T15: company cell link text must be full company name (Growth 0), matching Universe')
-assert.ok(!html15.includes('>G0<\u003c'),'T15: company cell must not display ticker as the sole link text (ticker is in title/mobileRank)')
+assert.ok(html15.includes('>G0<'),'T15: company cell link text must be NSE ticker (G0), not full company name')
+assert.ok(html15.includes('profileCompany'),'T15: company full name must appear as profileCompany subtitle element')
 
 // Test 16: Winner table must use class=compact — matches Portfolio Universe structure
 assert.ok(html15.includes('class=compact'),'T16: Winner table must use class=compact matching Portfolio Universe')
 
-// Test 17: Pulse section uses individual month columns — no colspan="3" spanning
+// Test 17: Pulse section uses individual month columns — no colspan="3"; 12-column grid uses colspan="12" for empty row
 const monthCells=(html15.match(/class="pMonthTd/g)||[]).length
 assert.ok(monthCells>=1,'T17: monthly signal cells (pMonthTd) must appear — individual month column cells')
-assert.ok(!html15.includes('colspan="3"'),'T17: individual month columns replace colspan="3" in 11-column design')
+assert.ok(!html15.includes('colspan="3"'),'T17: individual month columns replace colspan="3" in 12-column design')
+// empty row uses colspan="12" (12-column grid)
+const html17empty=ctx.render([])
+assert.ok(html17empty.includes('colspan="12"'),'T17: empty row must span all 12 columns with colspan="12"')
 
 // Test 18: tableHead contains "Pulse" text — Pulse header matches Universe technicalBand slot
 assert.ok(html15.includes('technicalBand')&&html15.includes('Pulse'),'T18: .tableHead must include technicalBand with Pulse label')
@@ -342,4 +345,38 @@ const html40=ctx.render(growthRows)
 assert.ok(html40.includes("sortWinner('month_dec2026')"),'T40: tableHead must include sort button for dec2026 (most recent month)')
 assert.ok(html40.includes("sortWinner('month_nov2026')"),'T40: tableHead must include sort button for nov2026 (second visible month)')
 
-console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly signal columns T21-T27, stage intel + combined filter T28-T32, new features T33-T40')
+// --- Wave-2 feature tests (T41–T45): dots, sector filter, QoQ column, QoQ placeholder ---
+
+// Test 41: Monthly signal cells render pDot spans (coloured dots) instead of text labels
+const html41=ctx.render(growthRows)
+assert.ok(html41.includes('class="pDot '),'T41: pMonthTd cells must contain pDot span elements (coloured dots)')
+assert.ok(!html41.includes('" data-month="dec2026">Add<'),'T41: monthly signal cells must NOT show "Add" text — dots replace text labels')
+assert.ok(!html41.includes('" data-month="nov2026">Hold<'),'T41: monthly signal cells must NOT show "Hold" text — dots replace text labels')
+
+// Test 42: selectSectorFilter state management
+ctx.render(growthRows)
+ctx.selectSector(2) // Healthcare & Chemicals = index 2
+assert.equal(ctx.getFilterState().sector,2,'T42: selectSector(2) must set sector filter to 2')
+ctx.selectSector(2) // toggle off
+assert.equal(ctx.getFilterState().sector,null,'T42: second selectSector(2) must deselect — sector returns to null')
+
+// Test 43: resetWinnerFilters clears sector filter
+ctx.selectSector(0)
+ctx.reset()
+assert.equal(ctx.getFilterState().sector,null,'T43: reset must clear sector filter to null')
+
+// Test 44: QoQ column appears in tableHead and each row
+const html44=ctx.render(growthRows)
+assert.ok(html44.includes("sortWinner('qoq')"),'T44: tableHead must include QoQ sort button')
+assert.ok(html44.includes('wQoqTd'),'T44: each row must include wQoqTd cell for the QoQ direction column')
+assert.ok(html44.includes('wQoqNeutral'),'T44: QoQ direction must default to neutral (→) for all rows')
+assert.ok(html44.includes('#qoq/'),'T44: QoQ cell must include #qoq/ href for placeholder navigation')
+
+// Test 45: renderQoqPlaceholder renders symbol heading and returns-to-winner link
+const html45=ctx.renderQoq('TVSMOTOR')
+assert.ok(html45.includes('TVSMOTOR'),'T45: QoQ placeholder must display the company ticker symbol')
+assert.ok(html45.includes('Quarterly Performance History'),'T45: QoQ placeholder must show "Quarterly Performance History" heading')
+assert.ok(html45.includes('future release'),'T45: QoQ placeholder must mention future release')
+assert.ok(html45.includes('#winner'),'T45: QoQ placeholder must include back-link to Winner Portfolio')
+
+console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly signal columns T21-T27, stage intel + combined filter T28-T32, new features T33-T40, wave-2 T41-T45')

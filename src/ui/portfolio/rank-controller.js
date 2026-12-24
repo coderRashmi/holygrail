@@ -29,6 +29,7 @@ function showRanks(){
  if(location.hash==='#dhanwantari')return renderDhan(visible,q)
  if(location.hash==='#winner/v2')return renderWinnerPreview(visible,q)
  if(location.hash==='#winner')return renderWinners(visible,q)
+ if(String(location.hash).startsWith('#qoq/'))return renderQoqPlaceholder(decodeURIComponent(location.hash.slice(5)))
  if(q){
   const hits=(s2||top?.rows||savedRows).filter(r=>visible(r)&&(nseListingSymbol(searchText)?r.ticker==='NSE':[r.company,r.ticker,r.symbol].some(v=>normalize(v||'').includes(q))))
   $('cards').innerHTML=hits.map(r=>{

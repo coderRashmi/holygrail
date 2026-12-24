@@ -249,9 +249,29 @@ nav .info{margin-left:0}
 #cards .tableHead{background:#edf4fc;color:#17365b;font-size:13px}
 #cards .tableHead .identity{grid-column:span 3;background:linear-gradient(105deg,#102f56,#204d80)}
 #cards .tableHead .quarterBand{grid-column:span 4;background:linear-gradient(105deg,#144885,#2364aa)}
-/* Winner Portfolio: identity=span 3 (IPR+StageIntel+Company), quarterBand=span 5 (Cap+4 scores), technicalBand=span 3 (3 months) */
-.winnerPage #cards{--cols:4% 8% 13% 7% 9% 9% 11% 7% 11% 11% 10%}
-.winnerPage #cards .tableHead .quarterBand{grid-column:span 5}
+/* Winner Portfolio: identity=span 3, quarterBand=span 6, technicalBand=span 3; fixed px cols for frozen sticky */
+.winnerPage #cards{--cols:52px 88px 138px 65px 75px 75px 90px 60px 48px 90px 90px 80px}
+.winnerPage #cards .tableHead .quarterBand{grid-column:span 6}
+/* Horizontal scroll contained within the grid; pFilterSection stays full-width above the scroller */
+.winnerPage .tableScroller{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* Sticky column header — sticks to top while scrolling down the page */
+.winnerPage #cards .tableHead{position:sticky;top:0;z-index:12}
+/* Freeze identity band */
+.winnerPage #cards .tableHead .identity{position:sticky;left:0;z-index:4;background:linear-gradient(105deg,#102f56,#204d80)}
+/* Freeze IPR (4th child), Stage (5th child), Symbol (6th child) sort buttons */
+.winnerPage #cards .tableHead>:nth-child(4){position:sticky;left:0;z-index:3;background:#edf4fc}
+.winnerPage #cards .tableHead>:nth-child(5){position:sticky;left:52px;z-index:3;background:#edf4fc}
+.winnerPage #cards .tableHead>:nth-child(6){position:sticky;left:140px;z-index:3;background:#edf4fc}
+/* Freeze first 3 body cells */
+.winnerPage #cards .compact tbody tr td:nth-child(1){position:sticky;left:0;z-index:2}
+.winnerPage #cards .compact tbody tr td:nth-child(2){position:sticky;left:52px;z-index:2}
+.winnerPage #cards .compact tbody tr td:nth-child(3){position:sticky;left:140px;z-index:2}
+/* Opaque solid backgrounds for frozen cells (gradient bleeds through otherwise) */
+.winnerPage #cards .compact tbody tr:nth-child(odd) td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#eaf3fe}
+.winnerPage #cards .compact tbody tr:nth-child(even) td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#f4f8ff}
+.winnerPage #cards .compact tbody tr:hover td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#d8eaff}
+/* Scroll separator shadow on rightmost frozen column's right edge */
+.winnerPage #cards .tableHead>:nth-child(6),.winnerPage #cards .compact tbody tr td:nth-child(3){box-shadow:3px 0 5px -1px rgba(20,72,133,.12)}
 #cards .tableHead .technicalBand{background:linear-gradient(105deg,#12365f,#20538d)}
 #cards .tableHead>div{font-size:14px;letter-spacing:.015em;font-weight:750;padding:12px 4px}
 #cards .tableHead small{font-size:12px}
@@ -288,7 +308,7 @@ nav .info{margin-left:0}
 @media(max-width:700px){
  #cards .tableHead .identity{display:block;grid-column:1/-1}
  #cards .tableHead .identity::after{content:"Rank · Company · Market Cap";display:block;font-size:12px;font-weight:500;color:#e2efff;margin-top:3px}
- .winnerPage #cards .tableHead .identity::after{content:"IPR · Stage · Company"}
+ .winnerPage #cards .tableHead .identity::after{content:"IPR · Stage · Symbol"}
 }
 
 .winnerPage #sectorTabs,.winnerPage .hero h1{display:none}
@@ -301,12 +321,17 @@ nav .info{margin-left:0}
 /* Stage Intelligence column — plain text "S2 · 18w · B" (illustrative; replaced by TradingView output) */
 .stageIntelTd{font-size:12px;white-space:nowrap;text-align:center;vertical-align:middle;color:#254875}
 .stageIntelTd.stagePending{color:#8aabbf;font-style:italic}
-/* Monthly signal columns — individual <td> per month */
-.pMonthTd{text-align:center;vertical-align:middle;font-size:12px;font-weight:600}
-.pMonthTd.pSigAdd{color:#0d7a4e;background:#f0faf5}
-.pMonthTd.pSigHold{color:#2d5adb;background:#f0f4ff}
-.pMonthTd.pSigExit{color:#b82030;background:#fff5f5}
-.pMonthTd.pSigPending{color:#8aabbf}
+/* Monthly signal columns — coloured dot per month */
+.pMonthTd{text-align:center;vertical-align:middle}
+.pMonthTd.pSigAdd{background:#f0faf5}
+.pMonthTd.pSigHold{background:#f0f4ff}
+.pMonthTd.pSigExit{background:#fff5f5}
+/* Signal dot — small coloured circle */
+.pDot{display:inline-block;width:11px;height:11px;border-radius:50%}
+.pDotAdd{background:#0d7a4e;box-shadow:0 0 0 2px #c3edda}
+.pDotHold{background:#2d5adb;box-shadow:0 0 0 2px #c5d4f8}
+.pDotExit{background:#b82030;box-shadow:0 0 0 2px #f5c0c5}
+.pDotPending{background:#c8d9ea}
 /* Combined filter bar — signal (left) + cap (right) + optional reset + optional month nav */
 .pFilterSection{padding:8px 18px 10px;background:#f0f6ff;border-bottom:1px solid #d1deef}
 .pFilterRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -335,6 +360,29 @@ nav .info{margin-left:0}
 .pNavRange{font-weight:650}
 .pNavBtn{background:none;border:1px solid #c4d7ed;border-radius:6px;padding:2px 7px;cursor:pointer;color:#254875;font-size:12px}
 .pNavBtn:hover{background:#e1efff;border-color:#a0bdd8}
+/* Sector filter row */
+.pSectorRow{padding-bottom:4px}
+.pSectorGroup{flex:0 0 auto}
+.wSectorSelect{font-size:12px;font-weight:600;color:#254875;border:1px solid #c4d7ed;border-radius:8px;background:#fff;padding:5px 10px;cursor:pointer;min-width:160px}
+.wSectorSelect:focus{outline:2px solid #2d5adb;outline-offset:1px}
+/* QoQ direction column */
+.wQoqTd{text-align:center;vertical-align:middle}
+.wQoqArrow{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;border-radius:6px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid transparent;transition:background .15s}
+.wQoqNeutral{color:#506984;background:#eef3f9;border-color:#c4d7ed}
+.wQoqNeutral:hover{background:#d8e8f8;color:#254875}
+.wQoqUp{color:#0d7a4e;background:#edfaf4;border-color:#a3dfc0}
+.wQoqUp:hover{background:#d2f5e3}
+.wQoqDown{color:#b82030;background:#fff0f1;border-color:#f5b8bc}
+.wQoqDown:hover{background:#ffe0e2}
+/* QoQ placeholder page */
+.qoqPlaceholder{display:flex;justify-content:center;padding:40px 16px}
+.qoqPlaceholderInner{max-width:500px;text-align:center;color:#254875}
+.qoqSymbol{font-size:28px;font-weight:800;letter-spacing:-.03em;color:#103f77;margin-bottom:8px}
+.qoqPlaceholderInner h3{font-size:18px;margin:0 0 16px;color:#17365b}
+.qoqPlaceholderInner p{color:#506984;font-size:14px;line-height:1.6;margin:0 0 10px}
+.qoqNote{font-size:13px!important;color:#8aabbf!important}
+.qoqBack{display:inline-block;margin-top:20px;color:#2d5adb;font-weight:650;font-size:14px;text-decoration:none}
+.qoqBack:hover{text-decoration:underline}
 .winRules{padding:12px 16px;border:1px solid #d6e3f6;border-radius:12px;background:#f4f8fe;color:#254875}
 .winRules summary{cursor:pointer;font-weight:650}
 .winGrid{margin:18px 0 30px;border-radius:15px;overflow:hidden;border:1px solid #d1deef;scroll-margin-top:16px;background:white}
