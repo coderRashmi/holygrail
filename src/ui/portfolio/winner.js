@@ -138,7 +138,7 @@ function applyWinnerSort(rows, { col, dir }) {
 // exists. December 2026 (and later in-progress months) will only appear after they are
 // completed and their assessment is generated. This is the core business rule (PO §8).
 function _allHistoricalMonths() {
- const START_YEAR = 2026, START_MONTH = 10 // November = month index 10 (0-based)
+ const START_YEAR = 2026, START_MONTH = 0 // January 2026 — full history accessible via horizontal scroll
  const now = new Date()
  const kolStr = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
  const kolNow = new Date(kolStr)
@@ -252,18 +252,16 @@ function buildPulseFilterSection(allRows, visibleMonths) {
   ).join('')
  const sectorSelect = '<select class="wSectorSelect" onchange="selectSectorFilter(this.value)" aria-label="Filter by sector">' + sectorOpts + '</select>'
 
- const fA = Math.max(sigDist.Add, 0.5), fH = Math.max(sigDist.Hold, 0.5), fE = Math.max(sigDist.Exit, 0.5)
- const fP = sigDist.Pending > 0 ? sigDist.Pending : 0
+  // Equal flex:1 — all three are always clearly clickable, including at zero count
  const segA = '<button class="pSeg pSegAdd' + (selectedPulseSignal === 'Add' ? ' active' : '') +
-  '" style="flex:' + fA + '" onclick="selectPulseSignal(\'Add\')" aria-label="' + sigDist.Add + ' Add">' +
+  '" style="flex:1" onclick="selectPulseSignal(\'Add\')" aria-label="' + sigDist.Add + ' Add">' +
   '<span>Add</span><b>' + sigDist.Add + '</b></button>'
  const segH = '<button class="pSeg pSegHold' + (selectedPulseSignal === 'Hold' ? ' active' : '') +
-  '" style="flex:' + fH + '" onclick="selectPulseSignal(\'Hold\')" aria-label="' + sigDist.Hold + ' Hold">' +
+  '" style="flex:1" onclick="selectPulseSignal(\'Hold\')" aria-label="' + sigDist.Hold + ' Hold">' +
   '<span>Hold</span><b>' + sigDist.Hold + '</b></button>'
  const segE = '<button class="pSeg pSegExit' + (selectedPulseSignal === 'Exit' ? ' active' : '') +
-  '" style="flex:' + fE + '" onclick="selectPulseSignal(\'Exit\')" aria-label="' + sigDist.Exit + ' Exit">' +
+  '" style="flex:1" onclick="selectPulseSignal(\'Exit\')" aria-label="' + sigDist.Exit + ' Exit">' +
   '<span>Exit</span><b>' + sigDist.Exit + '</b></button>'
- const segP = fP > 0 ? '<span class="pSeg pSegPending" style="flex:' + fP + '">Pending · ' + sigDist.Pending + '</span>' : ''
 
  const cL = '<button class="pSeg pSegCap' + (selectedCapFilter === 'Large' ? ' active' : '') +
   '" onclick="selectCapFilter(\'Large\')" aria-label="' + capDist.Large + ' Large-cap">' +
@@ -275,10 +273,6 @@ function buildPulseFilterSection(allRows, visibleMonths) {
   '" onclick="selectCapFilter(\'Small\')" aria-label="' + capDist.Small + ' Small-cap">' +
   '<span>Small</span><b>' + capDist.Small + '</b></button>'
 
- const anyActive = selectedPulseSignal || selectedCapFilter || selectedSectorFilter !== null
- const resetBtn = anyActive
-  ? '<button class="pResetBtn" onclick="resetWinnerFilters()" aria-label="Reset all filters">Reset ×</button>'
-  : ''
 
  const monthLabel = refMonth ? esc(refMonth.label + ' \'' + String(refMonth.year).slice(2)) : ''
  const prevBtn = canPrev ? '<button class="pNavBtn" onclick="shiftMonthOffset(1)" aria-label="Older months">◀</button>' : ''
@@ -291,11 +285,10 @@ function buildPulseFilterSection(allRows, visibleMonths) {
  return '<div class="pFilterSection">' +
   '<div class="pFilterRow pSectorRow">' +
    '<div class="pFilterGroup pSectorGroup"><span class="pFilterLabel">Sector</span>' + sectorSelect + '</div>' +
-   (resetBtn ? '<div class="pFilterReset">' + resetBtn + '</div>' : '') +
   '</div>' +
   '<div class="pFilterRow">' +
    '<div class="pFilterGroup"><span class="pFilterLabel">Signal · ' + monthLabel + '</span>' +
-    '<div class="pSignalBar" role="group" aria-label="Signal distribution">' + segA + segH + segE + segP + '</div>' +
+    '<div class="pSignalBar" role="group" aria-label="Signal distribution">' + segA + segH + segE + '</div>' +
    '</div>' +
    '<div class="pFilterGroup pCapGroup"><span class="pFilterLabel">Market Cap</span>' +
     '<div class="pCapBar" role="group" aria-label="Market cap distribution">' + cL + cM + cS + '</div>' +
@@ -347,9 +340,9 @@ function renderWinners(visible, q) {
   '<button onclick="sortWinner(\'bp\')" class="' + sc('bp') + '">' +
    '<strong>Performance</strong><span class="method">Four Cylinders ' + sa('bp') + '</span></button>' +
   '<button onclick="sortWinner(\'battr\')" class="' + sc('battr') + '" title="Business Rank — composite 23-row rubric, sector 145 + fundamental 220 + technical 205 + promoter 40 = 610 total">' +
-   '<strong>Rank</strong><span class="method">Business Rank ' + sa('battr') + '</span></button>' +
+   '<strong>Attractiveness</strong><span class="method">Business Rank ' + sa('battr') + '</span></button>' +
   '<button onclick="sortWinner(\'catalysts\')" class="' + sc('catalysts') + '">' +
-   '<strong>Growth Catalysts</strong><span class="method">Spark Plugs ' + sa('catalysts') + '</span>' + sparkLegend + '</button>' +
+   '<strong>Growth Catalyst</strong><span class="method">Live \u2013 Adverse \u2013 Watch ' + sa('catalysts') + '</span></button>' +
   // GROUP 3 — QoQ (col 8)
   '<button onclick="sortWinner(\'qoq\')" class="' + sc('qoq') + '">' +
    '<strong>QoQ</strong><span class="method">' + sa('qoq') + '</span></button>' +

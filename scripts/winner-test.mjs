@@ -58,18 +58,18 @@ ctx.sortBy('ipr')
 const html5=ctx.render(growthRows)
 assert.ok(html5.includes('<td>1</td>'),'IPR 1 appears in ascending ipr sort')
 
-// Test 6: _allHistoricalMonths — only COMPLETED months; Dec 2026 is excluded (in-progress candle)
+// Test 6: _allHistoricalMonths — only COMPLETED months; Dec 2026 excluded (in-progress candle)
 const months=ctx.historyMonths()
-// As of test date 2026-12-24 (Kolkata): latest completed candle is Nov 2026 (Dec 2026 is in-progress — excluded)
-assert.ok(months.length>=1,'_allHistoricalMonths returns at least 1 completed month (Nov 2026 as of test date)')
+// As of 2026-12-24 (Kolkata): history runs Jan–Nov 2026 (11 months); Dec excluded (in-progress)
+assert.ok(months.length>=11,'_allHistoricalMonths returns all completed 2026 months (Jan–Nov = 11 months as of test date)')
 // Must be newest first (reverse chronological)
 for(let i=0;i<months.length-1;i++){
  const dateA=new Date(months[i].year,months[i].month)
  const dateB=new Date(months[i+1].year,months[i+1].month)
  assert.ok(dateA>=dateB,'months must be newest first: '+months[i].key+' >= '+months[i+1].key)
 }
-// Nov 2026 must be the last (oldest) entry
-assert.equal(months[months.length-1].key,'nov2026','last entry must be nov2026 (oldest)')
+// Jan 2026 must be the last (oldest) entry — history starts at Jan 2026 (START_MONTH=0)
+assert.equal(months[months.length-1].key,'jan2026','last entry must be jan2026 (oldest, START_MONTH=0)')
 assert.ok(months.every(m=>m.key&&m.label&&m.year>2000&&m.month>=0&&m.month<=11),'each month has key, label, year, month fields')
 
 // Test 7: _getMonthSig for unknown month returns null; known nov2026 ticker returns signal
@@ -196,13 +196,14 @@ assert.ok(!histMonths.some(m=>m.key==='dec2026'),'T22: Dec 2026 must NOT appear 
 assert.ok(html21.includes('data-month="nov2026"'),'T22: nov2026 month signal cells must appear in rendered output')
 assert.ok(!html21.includes('data-month="dec2026"'),'T22: dec2026 must NOT appear in rendered output — excluded until assessment is generated')
 
-// Test 23: Nov 2026 is the first AND only completed month as of 2026-12-24 (Dec excluded — in-progress)
+// Test 23: Nov 2026 is first (latest completed candle); Jan 2026 is last (oldest); 11 months total
 assert.equal(histMonths[0].key,'nov2026','T23: Nov 2026 must be first (latest completed candle) as of test date 2026-12-24')
-assert.equal(histMonths[histMonths.length-1].key,'nov2026','T23: Nov 2026 must also be last — only 1 completed month exists as of test date')
+assert.equal(histMonths[histMonths.length-1].key,'jan2026','T23: Jan 2026 must be last — history starts at Jan 2026 (START_MONTH=0)')
 
-// Test 24: History does not include pre-history months (Oct 2026 or earlier)
-assert.ok(!histMonths.some(m=>m.key==='oct2026'),'T24: Oct 2026 must not appear — history starts at Nov 2026')
-assert.ok(!histMonths.some(m=>m.year<2026),'T24: no months before 2026')
+// Test 24: History includes Oct and Sep 2026 (accessible via scroll); no months before 2026
+assert.ok(histMonths.some(m=>m.key==='oct2026'),'T24: Oct 2026 must appear — accessible via horizontal scroll')
+assert.ok(histMonths.some(m=>m.key==='sep2026'),'T24: Sep 2026 must appear — accessible via horizontal scroll')
+assert.ok(!histMonths.some(m=>m.year<2026),'T24: no months before 2026 (history starts at Jan 2026)')
 
 // Test 25: Stage Intelligence column appears as plain text td (no colored boxes, no pLayout div)
 const html25=ctx.render(growthRows)
@@ -218,9 +219,8 @@ assert.ok(html26.includes('pSignalBar'),'T26: pSignalBar must render within filt
 assert.ok(html26.includes('pCapBar'),'T26: pCapBar must render within filter section (new combined bar)')
 assert.ok(!html26.includes('pMTab'),'T26: old month tabs (pMTab) must not appear in new filter section')
 
-// Test 27: Month column sort buttons exist for visible months
+// Test 27: Month column sort buttons exist for visible months (nov/oct/sep as of 2026-12-24)
 const html27=ctx.render(growthRows)
-// dec2026 and nov2026 are the visible months (at most 3 slots, up to 2 real months)
 const monthSortBtns=(html27.match(/sortWinner\('month_/g)||[]).length
 assert.ok(monthSortBtns>=1,'T27: month column sort buttons must exist in tableHead')
 // No togglePulse in new design
@@ -245,7 +245,7 @@ assert.ok(!html28.includes('stageCode'),'T28: old stageCode span must not appear
 
 // Test 29: Signal filter applies to first visible month — no rows match Add signal for G0..G4
 ctx.render(growthRows) // sets savedRows
-ctx.selectSignal('Add')  // G0..G4 have no Add signal for dec2026
+ctx.selectSignal('Add')  // G0..G4 have no Add signal for nov2026 (latest completed candle)
 const html29=ctx.render(growthRows)
 assert.ok(html29.includes('signal filter'),'T29: add filter with no matching rows shows "signal filter" label in empty message')
 assert.ok(!html29.includes('<td>1</td>'),'T29: signal filter removes all rows when no company matches')
@@ -299,13 +299,13 @@ const rowsAfterCapFilter=(html34.match(/<tr class="tone/g)||[]).length
 assert.ok(rowsAfterCapFilter===2,'T34: Large cap filter must show exactly 2 rows (G0 and G3 are Large-cap)')
 ctx.reset()
 
-// Test 35: Reset button appears when filter active, disappears after reset
+// Test 35: No reset button — pResetBtn must never appear (removed per PO corrective spec)
 ctx.selectCap('Small')
 const html35filt=ctx.render(growthRows)
-assert.ok(html35filt.includes('pResetBtn'),'T35: pResetBtn must appear when cap filter is active')
+assert.ok(!html35filt.includes('pResetBtn'),'T35: pResetBtn must NOT appear even when filters active — Reset removed per PO spec')
 ctx.reset()
 const html35base=ctx.render(growthRows)
-assert.ok(!html35base.includes('pResetBtn'),'T35: pResetBtn must NOT appear when no filters active')
+assert.ok(!html35base.includes('pResetBtn'),'T35: pResetBtn must NOT appear in base state')
 
 // Test 36: stageIntel sort works — TVSMOTOR (data present) sorts before G0 (no data)
 const mixedRows=[...growthRows.slice(0,2),stageRows[0]]
@@ -327,17 +327,17 @@ const html37=ctx.render(growthRows)
 assert.equal(ctx.sort().col,'month_nov2026','T37: sortWinner("month_nov2026") must set sort column to month_nov2026')
 ctx.reset()
 
-// Test 38: getVisibleMonths always returns exactly 3 slots
+// Test 38: getVisibleMonths returns 3 slots; at offset 0 shows Nov/Oct/Sep (the 3 latest completed months)
 const visMonths=ctx.getVisibleMonths()
 assert.equal(visMonths.length,3,'T38: getVisibleMonths must always return exactly 3 slots')
-// At test date 2026-12-24: only Nov 2026 is a completed candle; Dec 2026 excluded (in-progress)
+// At test date 2026-12-24: history is Jan–Nov 2026; default view shows Nov/Oct/Sep
 assert.ok(visMonths[0]&&visMonths[0].key==='nov2026','T38: first visible month must be nov2026 (latest completed candle)')
-assert.ok(visMonths[1]===null,'T38: second visible month must be null (only 1 completed month exists as of test date)')
-assert.ok(visMonths[2]===null,'T38: third visible month must be null (only 1 completed month exists as of test date)')
+assert.ok(visMonths[1]&&visMonths[1].key==='oct2026','T38: second visible month must be oct2026')
+assert.ok(visMonths[2]&&visMonths[2].key==='sep2026','T38: third visible month must be sep2026')
 
-// Test 39: shiftMonthOffset with only 1 completed month — offset stays at 0 (no older months to show)
-ctx.shiftOffset(1) // try to go older; should stay at 0 since only 1 month < 3
-assert.equal(ctx.getFilterState().offset,0,'T39: shiftOffset cannot exceed maxOffset when fewer than 4 completed months exist')
+// Test 39: shiftMonthOffset with 11 completed months — offset increments to show older months
+ctx.shiftOffset(1) // go older: now shows Oct/Sep/Aug
+assert.equal(ctx.getFilterState().offset,1,'T39: shiftOffset(1) moves to offset 1 (shows Oct/Sep/Aug)')
 ctx.reset()
 
 // Test 40: Month column headers contain sortWinner for completed months only (nov2026); dec2026 excluded
