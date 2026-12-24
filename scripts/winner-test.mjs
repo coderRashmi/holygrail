@@ -58,10 +58,10 @@ ctx.sortBy('ipr')
 const html5=ctx.render(growthRows)
 assert.ok(html5.includes('<td>1</td>'),'IPR 1 appears in ascending ipr sort')
 
-// Test 6: _allHistoricalMonths — all months from Nov 2026 newest first
+// Test 6: _allHistoricalMonths — only COMPLETED months; Dec 2026 is excluded (in-progress candle)
 const months=ctx.historyMonths()
-// As of test date 2026-12-24 (Kolkata): Dec 2026, Nov 2026 = at least 2 months
-assert.ok(months.length>=2,'_allHistoricalMonths returns at least 2 months (Nov 2026 + current)')
+// As of test date 2026-12-24 (Kolkata): latest completed candle is Nov 2026 (Dec 2026 is in-progress — excluded)
+assert.ok(months.length>=1,'_allHistoricalMonths returns at least 1 completed month (Nov 2026 as of test date)')
 // Must be newest first (reverse chronological)
 for(let i=0;i<months.length-1;i++){
  const dateA=new Date(months[i].year,months[i].month)
@@ -189,16 +189,16 @@ assert.ok(html21.includes('pMonthTd'),'T21: pMonthTd signal cells must exist —
 assert.ok(!html21.includes('pTimeline'),'T21: pTimeline must be removed — month columns are now proper table columns')
 assert.ok(!html21.includes('class="pDots"'),'T21: old pDots container must not appear in rendered output')
 
-// Test 22: Both Nov 2026 and Dec 2026 appear in history (and in the rendered pMonthTd cells)
+// Test 22: Nov 2026 (latest completed candle) must appear; Dec 2026 excluded (in-progress, no assessment)
 const histMonths=ctx.historyMonths()
-assert.ok(histMonths.some(m=>m.key==='nov2026'),'T22: Nov 2026 must appear in historical months')
-assert.ok(histMonths.some(m=>m.key==='dec2026'),'T22: Dec 2026 must appear in historical months (current month as of 2026-12-24)')
+assert.ok(histMonths.some(m=>m.key==='nov2026'),'T22: Nov 2026 must appear — it is the latest completed monthly candle')
+assert.ok(!histMonths.some(m=>m.key==='dec2026'),'T22: Dec 2026 must NOT appear — current in-progress candle excluded until completed assessment is generated')
 assert.ok(html21.includes('data-month="nov2026"'),'T22: nov2026 month signal cells must appear in rendered output')
-assert.ok(html21.includes('data-month="dec2026"'),'T22: dec2026 month signal cells must appear in rendered output')
+assert.ok(!html21.includes('data-month="dec2026"'),'T22: dec2026 must NOT appear in rendered output — excluded until assessment is generated')
 
-// Test 23: Dec 2026 is first (latest) entry and Nov 2026 is last (oldest) as of 2026-12-24
-assert.equal(histMonths[0].key,'dec2026','T23: Dec 2026 must be first (latest) entry as of test date 2026-12-24')
-assert.equal(histMonths[histMonths.length-1].key,'nov2026','T23: Nov 2026 must be last (oldest) entry')
+// Test 23: Nov 2026 is the first AND only completed month as of 2026-12-24 (Dec excluded — in-progress)
+assert.equal(histMonths[0].key,'nov2026','T23: Nov 2026 must be first (latest completed candle) as of test date 2026-12-24')
+assert.equal(histMonths[histMonths.length-1].key,'nov2026','T23: Nov 2026 must also be last — only 1 completed month exists as of test date')
 
 // Test 24: History does not include pre-history months (Oct 2026 or earlier)
 assert.ok(!histMonths.some(m=>m.key==='oct2026'),'T24: Oct 2026 must not appear — history starts at Nov 2026')
@@ -330,27 +330,27 @@ ctx.reset()
 // Test 38: getVisibleMonths always returns exactly 3 slots
 const visMonths=ctx.getVisibleMonths()
 assert.equal(visMonths.length,3,'T38: getVisibleMonths must always return exactly 3 slots')
-// At test date 2026-12-24: dec2026 and nov2026 exist; 3rd slot may be null
-assert.ok(visMonths[0]&&visMonths[0].key==='dec2026','T38: first visible month must be dec2026')
-assert.ok(visMonths[1]&&visMonths[1].key==='nov2026','T38: second visible month must be nov2026')
-assert.ok(visMonths[2]===null,'T38: third visible month must be null (only 2 months exist as of test date)')
+// At test date 2026-12-24: only Nov 2026 is a completed candle; Dec 2026 excluded (in-progress)
+assert.ok(visMonths[0]&&visMonths[0].key==='nov2026','T38: first visible month must be nov2026 (latest completed candle)')
+assert.ok(visMonths[1]===null,'T38: second visible month must be null (only 1 completed month exists as of test date)')
+assert.ok(visMonths[2]===null,'T38: third visible month must be null (only 1 completed month exists as of test date)')
 
-// Test 39: shiftMonthOffset with only 2 months — offset cannot exceed 0 (no older months to show)
-ctx.shiftOffset(1) // try to go older; should stay at 0 since only 2 months < 3
-assert.equal(ctx.getFilterState().offset,0,'T39: shiftOffset cannot exceed maxOffset when fewer than 4 months exist')
+// Test 39: shiftMonthOffset with only 1 completed month — offset stays at 0 (no older months to show)
+ctx.shiftOffset(1) // try to go older; should stay at 0 since only 1 month < 3
+assert.equal(ctx.getFilterState().offset,0,'T39: shiftOffset cannot exceed maxOffset when fewer than 4 completed months exist')
 ctx.reset()
 
-// Test 40: Month column headers in tableHead contain sortWinner calls for visible months
+// Test 40: Month column headers contain sortWinner for completed months only (nov2026); dec2026 excluded
 const html40=ctx.render(growthRows)
-assert.ok(html40.includes("sortWinner('month_dec2026')"),'T40: tableHead must include sort button for dec2026 (most recent month)')
-assert.ok(html40.includes("sortWinner('month_nov2026')"),'T40: tableHead must include sort button for nov2026 (second visible month)')
+assert.ok(html40.includes("sortWinner('month_nov2026')"),'T40: tableHead must include sort button for nov2026 (latest completed candle)')
+assert.ok(!html40.includes("sortWinner('month_dec2026')"),'T40: tableHead must NOT include dec2026 — current in-progress month excluded until assessment is generated')
 
 // --- Wave-2 feature tests (T41–T45): dots, sector filter, QoQ column, QoQ placeholder ---
 
 // Test 41: Monthly signal cells render pDot spans (coloured dots) instead of text labels
 const html41=ctx.render(growthRows)
 assert.ok(html41.includes('class="pDot '),'T41: pMonthTd cells must contain pDot span elements (coloured dots)')
-assert.ok(!html41.includes('" data-month="dec2026">Add<'),'T41: monthly signal cells must NOT show "Add" text — dots replace text labels')
+assert.ok(!html41.includes('" data-month="nov2026">Add<'),'T41: monthly signal cells must NOT show "Add" text — dots replace text labels')
 assert.ok(!html41.includes('" data-month="nov2026">Hold<'),'T41: monthly signal cells must NOT show "Hold" text — dots replace text labels')
 
 // Test 42: selectSectorFilter state management

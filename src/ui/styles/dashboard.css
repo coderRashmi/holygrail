@@ -249,29 +249,32 @@ nav .info{margin-left:0}
 #cards .tableHead{background:#edf4fc;color:#17365b;font-size:13px}
 #cards .tableHead .identity{grid-column:span 3;background:linear-gradient(105deg,#102f56,#204d80)}
 #cards .tableHead .quarterBand{grid-column:span 4;background:linear-gradient(105deg,#144885,#2364aa)}
-/* Winner Portfolio: identity=span 3, quarterBand=span 6, technicalBand=span 3; fixed px cols for frozen sticky */
-.winnerPage #cards{--cols:52px 88px 138px 65px 75px 75px 90px 60px 48px 90px 90px 80px}
-.winnerPage #cards .tableHead .quarterBand{grid-column:span 6}
+/* Winner Portfolio: 4 band groups (identity=3, FA=4, qoq=1, pulse=4); fixed px cols for frozen sticky */
+/* Col order: IPR(52) | Symbol(140) | MCap(68) | Quality(74) | Perf(74) | Rank(68) | Catalysts(92) | QoQ(48) | Stage(90) | M1(72) | M2(72) | M3(72) */
+.winnerPage #cards{--cols:52px 140px 68px 74px 74px 68px 92px 48px 90px 72px 72px 72px}
+.winnerPage #cards .tableHead .quarterBand{grid-column:span 4}
+.winnerPage #cards .tableHead .qoqBand{grid-column:span 1;background:linear-gradient(105deg,#1e4a7a,#2d6caa)}
+.winnerPage #cards .tableHead .technicalBand{grid-column:span 4}
 /* Horizontal scroll contained within the grid; pFilterSection stays full-width above the scroller */
 .winnerPage .tableScroller{overflow-x:auto;-webkit-overflow-scrolling:touch}
 /* Sticky column header — sticks to top while scrolling down the page */
 .winnerPage #cards .tableHead{position:sticky;top:0;z-index:12}
 /* Freeze identity band */
 .winnerPage #cards .tableHead .identity{position:sticky;left:0;z-index:4;background:linear-gradient(105deg,#102f56,#204d80)}
-/* Freeze IPR (4th child), Stage (5th child), Symbol (6th child) sort buttons */
-.winnerPage #cards .tableHead>:nth-child(4){position:sticky;left:0;z-index:3;background:#edf4fc}
-.winnerPage #cards .tableHead>:nth-child(5){position:sticky;left:52px;z-index:3;background:#edf4fc}
-.winnerPage #cards .tableHead>:nth-child(6){position:sticky;left:140px;z-index:3;background:#edf4fc}
-/* Freeze first 3 body cells */
+/* Freeze IPR (5th child), Symbol (6th child), MCap (7th child) sort buttons — 4 band divs precede buttons */
+.winnerPage #cards .tableHead>:nth-child(5){position:sticky;left:0;z-index:3;background:#edf4fc}
+.winnerPage #cards .tableHead>:nth-child(6){position:sticky;left:52px;z-index:3;background:#edf4fc}
+.winnerPage #cards .tableHead>:nth-child(7){position:sticky;left:192px;z-index:3;background:#edf4fc}
+/* Freeze first 3 body cells: IPR | Symbol | MCap */
 .winnerPage #cards .compact tbody tr td:nth-child(1){position:sticky;left:0;z-index:2}
 .winnerPage #cards .compact tbody tr td:nth-child(2){position:sticky;left:52px;z-index:2}
-.winnerPage #cards .compact tbody tr td:nth-child(3){position:sticky;left:140px;z-index:2}
+.winnerPage #cards .compact tbody tr td:nth-child(3){position:sticky;left:192px;z-index:2}
 /* Opaque solid backgrounds for frozen cells (gradient bleeds through otherwise) */
 .winnerPage #cards .compact tbody tr:nth-child(odd) td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#eaf3fe}
 .winnerPage #cards .compact tbody tr:nth-child(even) td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#f4f8ff}
 .winnerPage #cards .compact tbody tr:hover td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#d8eaff}
-/* Scroll separator shadow on rightmost frozen column's right edge */
-.winnerPage #cards .tableHead>:nth-child(6),.winnerPage #cards .compact tbody tr td:nth-child(3){box-shadow:3px 0 5px -1px rgba(20,72,133,.12)}
+/* Scroll separator shadow on rightmost frozen column's right edge (MCap = 7th header / 3rd body cell) */
+.winnerPage #cards .tableHead>:nth-child(7),.winnerPage #cards .compact tbody tr td:nth-child(3){box-shadow:3px 0 5px -1px rgba(20,72,133,.12)}
 #cards .tableHead .technicalBand{background:linear-gradient(105deg,#12365f,#20538d)}
 #cards .tableHead>div{font-size:14px;letter-spacing:.015em;font-weight:750;padding:12px 4px}
 #cards .tableHead small{font-size:12px}
@@ -308,15 +311,15 @@ nav .info{margin-left:0}
 @media(max-width:700px){
  #cards .tableHead .identity{display:block;grid-column:1/-1}
  #cards .tableHead .identity::after{content:"Rank · Company · Market Cap";display:block;font-size:12px;font-weight:500;color:#e2efff;margin-top:3px}
- .winnerPage #cards .tableHead .identity::after{content:"IPR · Stage · Symbol"}
+ .winnerPage #cards .tableHead .identity::after{content:"IPR · Symbol · MCap"}
 }
 
 .winnerPage #sectorTabs,.winnerPage .hero h1{display:none}
-/* Winner Portfolio: company column is 3rd (after IPR + StageIntel) */
+/* Winner Portfolio: Symbol is col 2 (left-aligned); MCap is col 3 (center); Stage is col 9 (center) */
 @media(min-width:701px){
- .winnerPage #cards .compact tbody tr td:nth-child(2){align-items:center}
- .winnerPage #cards .compact tbody tr td:nth-child(3){align-items:flex-start}
- .winnerPage #cards .compact tbody tr td:nth-child(3) a{font-weight:700;color:#103f77}
+ .winnerPage #cards .compact tbody tr td:nth-child(2){align-items:flex-start}
+ .winnerPage #cards .compact tbody tr td:nth-child(2) a{font-weight:700;color:#103f77}
+ .winnerPage #cards .compact tbody tr td:nth-child(9){align-items:center}
 }
 /* Stage Intelligence column — plain text "S2 · 18w · B" (illustrative; replaced by TradingView output) */
 .stageIntelTd{font-size:12px;white-space:nowrap;text-align:center;vertical-align:middle;color:#254875}

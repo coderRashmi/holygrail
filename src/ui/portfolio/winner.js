@@ -1,5 +1,10 @@
-// winner.js — Winner Portfolio (PM spec 8006340693 + PO master requirements Dec 2026)
-// 12-column grid: IPR | StageIntel | Symbol | Cap | BP | BQ | Catalysts | BAttr | QoQ | Month1 | Month2 | Month3
+// winner.js — Winner Portfolio (PO final spec Dec 2026)
+// 12-column grid with 4 band groups:
+//   GROUP 1 – Company Profile (3 cols):   IPR | Symbol | MCap
+//   GROUP 2 – Fundamental Analysis (4):   Quality(MACHINE) | Performance(4Cyl) | Rank(BR) | Growth Catalysts(Spark)
+//   GROUP 3 – QoQ (1 col):                QoQ directional arrow
+//   GROUP 4 – Pulse (4 cols):             Stage | Month1 | Month2 | Month3
+//
 // Classification is computed server-side (rankings.js). Each row carries r.intel{} with
 // winnerPortfolioEligible, ips, machineScore, cylinderScore. rankByIPS, snapshot, capOf,
 // sectors, companyLink, esc, momentumBar, normalize, displayDate: bundle globals.
@@ -15,7 +20,7 @@ let winnerSort = { col: 'ipr', dir: 'asc' }
 let selectedPulseSignal = null  // null = all; 'Add'/'Hold'/'Exit'
 let selectedCapFilter = null    // null = all; 'Large'/'Mid'/'Small'
 let selectedSectorFilter = null // null = all; 0–4 sector index
-let selectedMonthOffset = 0     // 0 = newest 3 months; increment for older
+let selectedMonthOffset = 0     // 0 = latest completed months; increment for older
 
 function sortWinner(col) {
  if (winnerSort.col === col) {
@@ -58,7 +63,7 @@ function shiftMonthOffset(delta) {
  showRanks()
 }
 
-// Returns exactly 3 month slots; null entries represent future/not-yet-available months
+// Returns exactly 3 month slots; null entries represent slots with no completed data
 function getVisibleMonths() {
  const all = _allHistoricalMonths()
  const start = selectedMonthOffset
@@ -97,12 +102,6 @@ function applyWinnerSort(rows, { col, dir }) {
  return [...rows].sort((a, b) => {
   let av, bv
   if (col === 'ipr') { av = a.ipr; bv = b.ipr }
-  else if (col === 'stageIntel') {
-   const da = _stageIntelData[a.ticker], db = _stageIntelData[b.ticker]
-   // Data present first; within data: class A<B<C, then weeks descending
-   av = da ? (stageClassOrder[da.classification] ?? 3) * 1000 - (da.weeks || 0) : 100000
-   bv = db ? (stageClassOrder[db.classification] ?? 3) * 1000 - (db.weeks || 0) : 100000
-  }
   else if (col === 'company') { av = a.ticker || a.company; bv = b.ticker || b.company }
   else if (col === 'cap') {
    av = a.cap != null ? (capOrder[a.cap] ?? null) : null
@@ -110,9 +109,15 @@ function applyWinnerSort(rows, { col, dir }) {
   }
   else if (col === 'bq') { av = a.machine; bv = b.machine }
   else if (col === 'bp') { av = a.four; bv = b.four }
-  else if (col === 'catalysts') { av = a.spark?.counts?.[0] ?? null; bv = b.spark?.counts?.[0] ?? null }
   else if (col === 'battr') { av = a.businessRank; bv = b.businessRank }
-  else if (col === 'qoq') { av = 0; bv = 0 } // neutral placeholder — stable
+  else if (col === 'catalysts') { av = a.spark?.counts?.[0] ?? null; bv = b.spark?.counts?.[0] ?? null }
+  else if (col === 'qoq') { av = 0; bv = 0 } // neutral placeholder — stable sort
+  else if (col === 'stageIntel') {
+   const da = _stageIntelData[a.ticker], db = _stageIntelData[b.ticker]
+   // Data present first; within data: class A<B<C, then weeks descending
+   av = da ? (stageClassOrder[da.classification] ?? 3) * 1000 - (da.weeks || 0) : 100000
+   bv = db ? (stageClassOrder[db.classification] ?? 3) * 1000 - (db.weeks || 0) : 100000
+  }
   else if (col.startsWith('month_')) {
    const monthKey = col.slice(6)
    const sa = _getMonthSig(monthKey, a.ticker)
@@ -128,22 +133,26 @@ function applyWinnerSort(rows, { col, dir }) {
  })
 }
 
+// Returns all COMPLETED months from Nov 2026 to the previous Kolkata month.
+// The current in-progress month is excluded: its candle is not yet closed and no assessment
+// exists. December 2026 (and later in-progress months) will only appear after they are
+// completed and their assessment is generated. This is the core business rule (PO §8).
 function _allHistoricalMonths() {
- // Returns all months from Nov 2026 (first month with signal data) to current Kolkata month.
- // Newest first (reverse chronological order). Insert new months at the beginning as they arrive.
  const START_YEAR = 2026, START_MONTH = 10 // November = month index 10 (0-based)
  const now = new Date()
  const kolStr = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
  const kolNow = new Date(kolStr)
  const monNames = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
  const months = []
+ // Start from the PREVIOUS month — the latest completed monthly candle
  let y = kolNow.getFullYear(), m = kolNow.getMonth()
+ if (m === 0) { m = 11; y-- } else { m-- }
  while (y > START_YEAR || (y === START_YEAR && m >= START_MONTH)) {
   const mon = monNames[m]
   months.push({ key: mon + y, label: mon.charAt(0).toUpperCase() + mon.slice(1), year: y, month: m })
   if (m === 0) { m = 11; y-- } else { m-- }
  }
- return months // newest first
+ return months // newest-first; excludes current in-progress month
 }
 
 function _getMonthSig(monthKey, ticker) {
@@ -235,7 +244,7 @@ function buildPulseFilterSection(allRows, visibleMonths) {
  const canPrev = selectedMonthOffset < maxOffset
  const canNext = selectedMonthOffset > 0
 
- // Sector dropdown
+ // Sector dropdown (5 sectors, matches sectors.js order)
  const sectorNames = ['Consumption', 'Industrials', 'Healthcare & Chemicals', 'Technology', 'Financials']
  const sectorOpts = '<option value="">All Sectors</option>' +
   sectorNames.map((name, i) =>
@@ -310,7 +319,7 @@ function renderWinners(visible, q) {
  const sa = (col) => winnerSort.col === col ? (winnerSort.dir === 'asc' ? '↑' : '↓') : '↕'
  const sc = (col) => winnerSort.col === col ? 'active' : ''
 
- // 3 month column headers (empty span for null slots)
+ // Pulse: 3 month column headers (empty span for null slots)
  const monthHeads = visibleMonths.map(m =>
   m
    ? '<button onclick="sortWinner(\'month_' + m.key + '\')" class="' + sc('month_' + m.key) + '" aria-label="Sort by ' + m.label + ' ' + m.year + '">' +
@@ -319,29 +328,34 @@ function renderWinners(visible, q) {
    : '<span></span>'
  ).join('')
 
- // identity spans 3 (IPR+StageIntel+Symbol), quarterBand spans 6 (Cap+BP+BQ+Catalysts+BAttr+QoQ), technicalBand spans 3 (months)
+ // 4 band groups: Profile(3) + FA(4) + QoQ(1) + Pulse(4) = 12 cols
  const winnerHead = '<div class="tableHead">' +
   '<div class="identity">Company Profile</div>' +
   '<div class="quarterBand">Fundamental Analysis</div>' +
+  '<div class="qoqBand">QoQ</div>' +
   '<div class="technicalBand">Pulse</div>' +
+  // GROUP 1 — Company Profile (cols 1–3)
   '<button onclick="sortWinner(\'ipr\')" class="' + sc('ipr') + '">' +
    '<strong>IPR</strong><span class="method">' + sa('ipr') + '</span></button>' +
-  '<button onclick="sortWinner(\'stageIntel\')" class="' + sc('stageIntel') + '">' +
-   '<strong>Stage</strong><span class="method">' + sa('stageIntel') + '</span></button>' +
   '<button onclick="sortWinner(\'company\')" class="' + sc('company') + '">' +
    '<strong>Symbol</strong><span class="method">' + sa('company') + '</span></button>' +
   '<button onclick="sortWinner(\'cap\')" class="' + sc('cap') + '">' +
-   '<strong>Market Cap</strong><span class="method">' + sa('cap') + '</span></button>' +
-  '<button onclick="sortWinner(\'bp\')" class="' + sc('bp') + '">' +
-   '<strong>Business Performance</strong><span class="method">Four Cylinders ' + sa('bp') + '</span></button>' +
+   '<strong>MCap</strong><span class="method">' + sa('cap') + '</span></button>' +
+  // GROUP 2 — Fundamental Analysis (cols 4–7)
   '<button onclick="sortWinner(\'bq\')" class="' + sc('bq') + '">' +
-   '<strong>Business Quality</strong><span class="method">MACHINE ' + sa('bq') + '</span></button>' +
+   '<strong>Quality</strong><span class="method">MACHINE ' + sa('bq') + '</span></button>' +
+  '<button onclick="sortWinner(\'bp\')" class="' + sc('bp') + '">' +
+   '<strong>Performance</strong><span class="method">Four Cylinders ' + sa('bp') + '</span></button>' +
+  '<button onclick="sortWinner(\'battr\')" class="' + sc('battr') + '" title="Business Rank — composite 23-row rubric, sector 145 + fundamental 220 + technical 205 + promoter 40 = 610 total">' +
+   '<strong>Rank</strong><span class="method">Business Rank ' + sa('battr') + '</span></button>' +
   '<button onclick="sortWinner(\'catalysts\')" class="' + sc('catalysts') + '">' +
    '<strong>Growth Catalysts</strong><span class="method">Spark Plugs ' + sa('catalysts') + '</span>' + sparkLegend + '</button>' +
-  '<button onclick="sortWinner(\'battr\')" class="' + sc('battr') + '">' +
-   '<strong>Business Attractiveness</strong><span class="method">Business Rank ' + sa('battr') + '</span></button>' +
+  // GROUP 3 — QoQ (col 8)
   '<button onclick="sortWinner(\'qoq\')" class="' + sc('qoq') + '">' +
    '<strong>QoQ</strong><span class="method">' + sa('qoq') + '</span></button>' +
+  // GROUP 4 — Pulse: Stage first, then month columns (cols 9–12)
+  '<button onclick="sortWinner(\'stageIntel\')" class="' + sc('stageIntel') + '">' +
+   '<strong>Stage</strong><span class="method">' + sa('stageIntel') + '</span></button>' +
   monthHeads +
   '</div>'
 
@@ -368,25 +382,39 @@ function renderWinners(visible, q) {
 
  const rows = filtered.map(r => {
   const toneClass = 'tone' + (r.ipr != null ? Math.min(5, r.ipr) : 0)
+  // Col 1: IPR
   const iprCell = r.ipr !== null ? '<td>' + r.ipr + '</td>' : '<td class="missing">—</td>'
+  // Col 2: Symbol — NSE ticker as primary (unless BSE-only), company name as subtitle
   const dateTitle = typeof displayDate === 'function' ? displayDate(r.date || '') : (r.date || '')
-  // Symbol display: NSE ticker if available (non-BSE-only), company name otherwise
   const displaySymbol = (!r.bseOnly && r.ticker) ? r.ticker : r.company
-  const link = '<a title="' + esc(dateTitle) + '" href="' + companyLink(r) + '">' + esc(displaySymbol) + '</a>'
+  const symbolLink = '<a title="' + esc(dateTitle) + '" href="' + companyLink(r) + '">' + esc(displaySymbol) + '</a>'
   const companySub = (!r.bseOnly && r.ticker && r.company !== r.ticker)
    ? '<small class="profileCompany">' + esc(r.company) + '</small>'
    : ''
   const sectorLabel = r.sectorName ? '<small class="profileSector">' + esc(r.sectorName) + '</small>' : ''
-  const companyCell = '<td><span class="mobileRank">' + (r.ipr ? '#' + r.ipr + ' · ' : '') + '</span>' + link + companySub + sectorLabel + '</td>'
+  const symbolCell = '<td><span class="mobileRank">' + (r.ipr ? '#' + r.ipr + ' · ' : '') + '</span>' + symbolLink + companySub + sectorLabel + '</td>'
+  // Col 3: MCap
   const capCell = '<td data-label="Market cap">' + esc(capOf(r) || '—') + '</td>'
-  const bpCell = '<td>' + (r.four !== null && Number.isFinite(r.four) ? r.four.toFixed(1) : '—') + '</td>'
+  // Col 4: Quality (MACHINE)
   const bqCell = '<td>' + (r.machine !== null && Number.isFinite(r.machine) ? r.machine.toFixed(1) : '—') + '</td>'
-  const catalystsCell = '<td>' + (r.spark ? momentumBar(r.company, r.spark) : '—') + '</td>'
+  // Col 5: Performance (Four Cylinders)
+  const bpCell = '<td>' + (r.four !== null && Number.isFinite(r.four) ? r.four.toFixed(1) : '—') + '</td>'
+  // Col 6: Rank (Business Rank)
   const battrCell = r.businessRank != null
    ? '<td><a href="' + companyLink(r) + '&amp;view=business">' + r.businessRank + '</a></td>'
    : '<td class="missing">—</td>'
+  // Col 7: Growth Catalysts (Spark Plugs)
+  const catalystsCell = '<td>' + (r.spark ? momentumBar(r.company, r.spark) : '—') + '</td>'
+  // Col 8: QoQ directional arrow
+  // Col 9: Stage (first in Pulse group)
+  // Cols 10–12: Monthly signal dots
   const monthCells = visibleMonths.map(m => monthSignalTd(r, m)).join('')
-  return '<tr class="' + toneClass + '">' + iprCell + stageIntelTd(r) + companyCell + capCell + bpCell + bqCell + catalystsCell + battrCell + qoqTd(r) + monthCells + '</tr>'
+  return '<tr class="' + toneClass + '">' +
+   iprCell + symbolCell + capCell +
+   bqCell + bpCell + battrCell + catalystsCell +
+   qoqTd(r) +
+   stageIntelTd(r) + monthCells +
+   '</tr>'
  }).join('')
 
  const hasFilters = selectedPulseSignal || selectedCapFilter || selectedSectorFilter !== null
@@ -403,7 +431,7 @@ function renderWinners(visible, q) {
 
  const pFilterSection = buildPulseFilterSection(allVisible, visibleMonths)
 
- const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p>Eligible companies meet Business Quality (MACHINE ≥ 6) and Business Performance (Four Cylinders ≥ 6) thresholds with confirmed Stage 2. Companies are ranked by investment priority (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse shows the monthly technical signal — Add (green), Hold (blue), Exit (red). QoQ shows directional trend — neutral placeholder until two completed quarters are available. Stage Intelligence is illustrative and will be replaced by TradingView indicator output.</p></details>'
+ const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p>Eligible companies meet Business Quality (MACHINE ≥ 6) and Business Performance (Four Cylinders ≥ 6) thresholds with confirmed Stage 2. Companies are ranked by investment priority (IPR = relative rank). Rank is Business Rank out of 610. Pulse signal counts correspond to the latest completed monthly candle — the current in-progress month is excluded. Stage Intelligence is illustrative and will be replaced by TradingView indicator output. QoQ shows directional trend — neutral placeholder until two completed quarters are available.</p></details>'
 
  $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Winner Portfolio <span>' + eligible + '</span></h3></header>' +
   pFilterSection +
