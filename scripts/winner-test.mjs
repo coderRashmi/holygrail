@@ -228,7 +228,7 @@ assert.ok(!html27.includes('togglePulse'),'T27: togglePulse must not appear — 
 
 // --- Stage Intelligence + Signal/Cap Filter tests (T28–T32) ---
 
-// Fixture with a known stage intel ticker (TVSMOTOR: S2 · 18w · B)
+// Fixture with a known stage intel ticker (TVSMOTOR: weekly.stage='S2', no weeks property)
 const stageRows=[{
  complete:true,ticker:'TVSMOTOR',company:'TVS Motor',sector:1,key:'TVSMOTOR',
  bucket:'Auto',weekly:{stage:'S2'},
@@ -237,17 +237,18 @@ const stageRows=[{
  intel:{winnerPortfolioEligible:true,ips:9.0,reason:'GROWTH',machineScore:8.0,cylinderScore:8.0},
 }]
 
-// Test 28: stageIntelTd displays formatted text "S2 · 18w · B" for TVSMOTOR (no colored boxes)
+// Test 28: stageIntelTd uses snapshot(r) — shows stage from weekly data, no hardcoded A/B/C classification
 const html28=ctx.render(stageRows)
-assert.ok(html28.includes('S2 · 18w · B'),'T28: TVSMOTOR stage intel td must show "S2 · 18w · B" text format')
+assert.ok(html28.includes('S2'),'T28: TVSMOTOR stage intel td must show "S2" from verified weekly snapshot')
+assert.ok(!html28.includes('S2 · 18w · B'),'T28: hardcoded illustrative stage data must not appear')
 assert.ok(!html28.includes('stageBlue'),'T28: old stageBlue color-box class must not appear in new design')
 assert.ok(!html28.includes('stageCode'),'T28: old stageCode span must not appear — text is plain td content')
 
-// Test 29: Signal filter applies to first visible month — no rows match Add signal for G0..G4
+// Test 29: Zero-count signal filter produces empty tbody — no message, no reset button
 ctx.render(growthRows) // sets savedRows
 ctx.selectSignal('Add')  // G0..G4 have no Add signal for nov2026 (latest completed candle)
 const html29=ctx.render(growthRows)
-assert.ok(html29.includes('signal filter'),'T29: add filter with no matching rows shows "signal filter" label in empty message')
+assert.ok(!html29.includes('signal filter'),'T29: zero-count filter must NOT show "signal filter" message — empty tbody only')
 assert.ok(!html29.includes('<td>1</td>'),'T29: signal filter removes all rows when no company matches')
 ctx.selectSignal(null) // reset signal filter for subsequent tests
 
@@ -347,11 +348,12 @@ assert.ok(!html40.includes("sortWinner('month_dec2026')"),'T40: tableHead must N
 
 // --- Wave-2 feature tests (T41–T45): dots, sector filter, QoQ column, QoQ placeholder ---
 
-// Test 41: Monthly signal cells render pDot spans (coloured dots) instead of text labels
+// Test 41: Monthly signal cells — missing observations are blank (no grey dot, no text)
 const html41=ctx.render(growthRows)
-assert.ok(html41.includes('class="pDot '),'T41: pMonthTd cells must contain pDot span elements (coloured dots)')
-assert.ok(!html41.includes('" data-month="nov2026">Add<'),'T41: monthly signal cells must NOT show "Add" text — dots replace text labels')
-assert.ok(!html41.includes('" data-month="nov2026">Hold<'),'T41: monthly signal cells must NOT show "Hold" text — dots replace text labels')
+assert.ok(!html41.includes('pDotPending'),'T41: missing observations must NOT show grey pDotPending — blank cell only')
+assert.ok(!html41.includes('pSigPending'),'T41: missing observations must NOT apply pSigPending class — blank td only')
+assert.ok(!html41.includes('" data-month="nov2026">Add<'),'T41: monthly signal cells must NOT show "Add" text — pDot spans replace text labels')
+assert.ok(!html41.includes('" data-month="nov2026">Hold<'),'T41: monthly signal cells must NOT show "Hold" text — pDot spans replace text labels')
 
 // Test 42: selectSectorFilter state management
 ctx.render(growthRows)

@@ -98,7 +98,6 @@ function applyWinnerSort(rows, { col, dir }) {
  const mult = dir === 'asc' ? 1 : -1
  const capOrder = { Large: 0, Mid: 1, Small: 2 }
  const sigOrder = { Add: 0, Hold: 1, Exit: 2 }
- const stageClassOrder = { A: 0, B: 1, C: 2 }
  return [...rows].sort((a, b) => {
   let av, bv
   if (col === 'ipr') { av = a.ipr; bv = b.ipr }
@@ -113,10 +112,10 @@ function applyWinnerSort(rows, { col, dir }) {
   else if (col === 'catalysts') { av = a.spark?.counts?.[0] ?? null; bv = b.spark?.counts?.[0] ?? null }
   else if (col === 'qoq') { av = 0; bv = 0 } // neutral placeholder — stable sort
   else if (col === 'stageIntel') {
-   const da = _stageIntelData[a.ticker], db = _stageIntelData[b.ticker]
-   // Data present first; within data: class A<B<C, then weeks descending
-   av = da ? (stageClassOrder[da.classification] ?? 3) * 1000 - (da.weeks || 0) : 100000
-   bv = db ? (stageClassOrder[db.classification] ?? 3) * 1000 - (db.weeks || 0) : 100000
+   const snapA = snapshot(a), snapB = snapshot(b)
+   // Rows with stage data first; within those, sort by weeks descending (more established first)
+   av = (snapA && snapA.stage) ? -(snapA.weeks || 0) : 100000
+   bv = (snapB && snapB.stage) ? -(snapB.weeks || 0) : 100000
   }
   else if (col.startsWith('month_')) {
    const monthKey = col.slice(6)
@@ -167,29 +166,19 @@ function _getMonthSig(monthKey, ticker) {
  return null
 }
 
-// Illustrative Stage Intelligence data — hardcoded for initial UI demonstration.
-// Keys: NSE ticker symbols. Values: { stage, weeks, classification }
-// classification: 'A' = Early Advance, 'B' = Established Advance, 'C' = Mature Advance
-// These will be replaced by live Dhanvantari TradingView indicator output.
-const _stageIntelData = {
- 'TVSMOTOR': { stage: 'S2', weeks: 18, classification: 'B' },  // illustrative
- 'CRAFTSMAN': { stage: 'S2', weeks: 5, classification: 'A' },  // illustrative
-}
-const _stageClassLabels = { A: 'Early Advance', B: 'Established Advance', C: 'Mature Advance' }
-
 function stageIntelTd(r) {
- const data = _stageIntelData[r.ticker] || null
- if (!data) return '<td class="stageIntelTd stagePending" title="Awaiting TradingView indicator">—</td>'
- return '<td class="stageIntelTd" title="' + esc(_stageClassLabels[data.classification] || '') + '">' +
-  esc(data.stage) + ' · ' + data.weeks + 'w · ' + esc(data.classification || '—') + '</td>'
+ const snap = snapshot(r)
+ if (!snap || !snap.stage) return '<td class="stageIntelTd stagePending">—</td>'
+ const label = snap.stage + (Number.isInteger(snap.weeks) ? ' · ' + snap.weeks + 'w' : '')
+ return '<td class="stageIntelTd">' + esc(label) + '</td>'
 }
 
-// Monthly signal as a coloured dot (green=Add, blue=Hold, red=Exit, grey=Pending)
+// Monthly signal as a coloured dot (green=Add, blue=Hold, red=Exit). Missing observations are blank.
 function monthSignalTd(r, month) {
- if (!month) return '<td class="pMonthTd pSigPending"><span class="pDot pDotPending" title="No data"></span></td>'
+ if (!month) return '<td class="pMonthTd"></td>'
  const sig = _getMonthSig(month.key, r.ticker)
  const status = (sig && sig.status && sig.status !== 'Pending') ? sig.status : null
- if (!status) return '<td class="pMonthTd pSigPending" data-month="' + month.key + '"><span class="pDot pDotPending" title="' + esc(month.label) + ' — Pending"></span></td>'
+ if (!status) return '<td class="pMonthTd" data-month="' + month.key + '"></td>'
  return '<td class="pMonthTd pSig' + status + '" data-month="' + month.key + '"><span class="pDot pDot' + status + '" title="' + esc(month.label + ' \'' + String(month.year).slice(2) + ' — ' + status) + '"></span></td>'
 }
 
@@ -411,22 +400,17 @@ function renderWinners(visible, q) {
  }).join('')
 
  const hasFilters = selectedPulseSignal || selectedCapFilter || selectedSectorFilter !== null
- const emptyRow = filtered.length === 0
+ // Zero-count filter: empty tbody, no message, no reset button.
+ // No-filter empty: show neutral status text only.
+ const emptyRow = filtered.length === 0 && !hasFilters
   ? '<tr><td colspan="12" style="text-align:center;padding:16px">' +
-   (hasFilters
-    ? (selectedSectorFilter !== null ? esc(sectors[selectedSectorFilter] || '') + ' sector' : '') +
-      (selectedCapFilter ? (selectedSectorFilter !== null ? ' + ' : '') + esc(selectedCapFilter) + ' cap' : '') +
-      (selectedPulseSignal ? ((selectedSectorFilter !== null || selectedCapFilter) ? ' + ' : '') + esc(selectedPulseSignal) + ' signal filter' : '') +
-      ': no matches. <button onclick="resetWinnerFilters()" style="border:none;background:none;cursor:pointer;color:#416bff;text-decoration:underline">Reset</button>'
-    : (growthRows.length ? 'No matches.' : 'No eligible companies in this period.'))
-   + '</td></tr>'
+   (growthRows.length ? 'No matches.' : 'No eligible companies in this period.') +
+   '</td></tr>'
   : ''
 
  const pFilterSection = buildPulseFilterSection(allVisible, visibleMonths)
 
- const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p>Eligible companies meet Business Quality (MACHINE ≥ 6) and Business Performance (Four Cylinders ≥ 6) thresholds with confirmed Stage 2. Companies are ranked by investment priority (IPR = relative rank). Rank is Business Rank out of 610. Pulse signal counts correspond to the latest completed monthly candle — the current in-progress month is excluded. Stage Intelligence is illustrative and will be replaced by TradingView indicator output. QoQ shows directional trend — neutral placeholder until two completed quarters are available.</p></details>'
-
- $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Winner Portfolio <span>' + eligible + '</span></h3></header>' +
+ $('cards').innerHTML = '<section class="winGrid"><header><h3>Winner Portfolio <span>' + eligible + '</span></h3></header>' +
   pFilterSection +
   '<div class="tableScroller">' +
    winnerHead +
