@@ -249,12 +249,42 @@ nav .info{margin-left:0}
 #cards .tableHead{background:#edf4fc;color:#17365b;font-size:13px}
 #cards .tableHead .identity{grid-column:span 3;background:linear-gradient(105deg,#102f56,#204d80)}
 #cards .tableHead .quarterBand{grid-column:span 4;background:linear-gradient(105deg,#144885,#2364aa)}
+/* Winner Portfolio: 4 band groups (identity=3, FA=4, qoq=1, pulse=4); fixed px cols for frozen sticky */
+/* Col order: IPR(52) | Symbol(140) | MCap(72) | Quality(96) | Perf(96) | Attract(96) | Catalyst(180) | QoQ(48) | Stage(90) | M1(90) | M2(90) | M3(90) = ~1240px */
+.winnerPage #cards{--cols:52px 140px 72px 96px 96px 96px 180px 48px 90px 90px 90px 90px}
+.winnerPage #cards .tableHead .quarterBand{grid-column:span 4}
+.winnerPage #cards .tableHead .qoqBand{grid-column:span 1;background:linear-gradient(105deg,#1e4a7a,#2d6caa)}
+.winnerPage #cards .tableHead .technicalBand{grid-column:span 4}
+/* Horizontal scroll contained within the grid; pFilterSection stays full-width above the scroller */
+.winnerPage .tableScroller{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#a0bdd8 #e5eefb}
+.winnerPage .tableScroller::-webkit-scrollbar{height:8px}
+.winnerPage .tableScroller::-webkit-scrollbar-track{background:#e5eefb;border-radius:4px}
+.winnerPage .tableScroller::-webkit-scrollbar-thumb{background:#a0bdd8;border-radius:4px;border:1px solid #d1deef}
+.winnerPage .tableScroller::-webkit-scrollbar-thumb:hover{background:#7ba0c0}
+/* Sticky column header — sticks to top while scrolling down the page */
+.winnerPage #cards .tableHead{position:sticky;top:0;z-index:12}
+/* Freeze identity band */
+.winnerPage #cards .tableHead .identity{position:sticky;left:0;z-index:4;background:linear-gradient(105deg,#102f56,#204d80)}
+/* Freeze IPR (5th child), Symbol (6th child), MCap (7th child) sort buttons — 4 band divs precede buttons */
+.winnerPage #cards .tableHead>:nth-child(5){position:sticky;left:0;z-index:3;background:#edf4fc}
+.winnerPage #cards .tableHead>:nth-child(6){position:sticky;left:52px;z-index:3;background:#edf4fc}
+.winnerPage #cards .tableHead>:nth-child(7){position:sticky;left:192px;z-index:3;background:#edf4fc}
+/* Freeze first 3 body cells: IPR | Symbol | MCap */
+.winnerPage #cards .compact tbody tr td:nth-child(1){position:sticky;left:0;z-index:2}
+.winnerPage #cards .compact tbody tr td:nth-child(2){position:sticky;left:52px;z-index:2}
+.winnerPage #cards .compact tbody tr td:nth-child(3){position:sticky;left:192px;z-index:2}
+/* Opaque solid backgrounds for frozen cells (gradient bleeds through otherwise) */
+.winnerPage #cards .compact tbody tr:nth-child(odd) td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#eaf3fe}
+.winnerPage #cards .compact tbody tr:nth-child(even) td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#f4f8ff}
+.winnerPage #cards .compact tbody tr:hover td:is(:nth-child(1),:nth-child(2),:nth-child(3)){background:#d8eaff}
+/* Scroll separator shadow on rightmost frozen column's right edge (MCap = 7th header / 3rd body cell) */
+.winnerPage #cards .tableHead>:nth-child(7),.winnerPage #cards .compact tbody tr td:nth-child(3){box-shadow:3px 0 5px -1px rgba(20,72,133,.12)}
 #cards .tableHead .technicalBand{background:linear-gradient(105deg,#12365f,#20538d)}
 #cards .tableHead>div{font-size:14px;letter-spacing:.015em;font-weight:750;padding:12px 4px}
 #cards .tableHead small{font-size:12px}
 #cards .tableHead button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:normal;font-size:13px;padding:12px 4px;line-height:1.25;border-inline-start:1px solid #c9daed}
 #cards .tableHead strong{font-size:14px;font-weight:700;max-width:100%;text-wrap:balance}
-#cards .tableHead .method{font-size:11px;font-weight:400;color:rgba(255,255,255,0.65)}
+#cards .tableHead .method{font-size:11px;font-weight:400}
 #cards .tableHead .spLegend{margin:1px auto 0}
 #cards .tableHead button:is(:hover,.active){background:#d6e8ff;color:#063e83;box-shadow:inset 0 -3px #2a69af}
 #cards .compact tbody tr:nth-child(odd){background:linear-gradient(105deg,#e1edfc,#f1f7ff);color:#13385f}
@@ -285,9 +315,81 @@ nav .info{margin-left:0}
 @media(max-width:700px){
  #cards .tableHead .identity{display:block;grid-column:1/-1}
  #cards .tableHead .identity::after{content:"Rank · Company · Market Cap";display:block;font-size:12px;font-weight:500;color:#e2efff;margin-top:3px}
+ .winnerPage #cards .tableHead .identity::after{content:"IPR · Symbol · MCap"}
 }
 
 .winnerPage #sectorTabs,.winnerPage .hero h1{display:none}
+/* Winner Portfolio: Symbol is col 2 (left-aligned); MCap is col 3 (center); Stage is col 9 (center) */
+@media(min-width:701px){
+ .winnerPage #cards .compact tbody tr td:nth-child(2){align-items:flex-start}
+ .winnerPage #cards .compact tbody tr td:nth-child(2) a{font-weight:700;color:#103f77}
+ .winnerPage #cards .compact tbody tr td:nth-child(9){align-items:center}
+}
+/* Stage Intelligence column — plain text "S2 · 18w · B" (illustrative; replaced by TradingView output) */
+.stageIntelTd{font-size:12px;white-space:nowrap;text-align:center;vertical-align:middle;color:#254875}
+.stageIntelTd.stagePending{color:#8aabbf;font-style:italic}
+/* Monthly signal columns — coloured dot per month */
+.pMonthTd{text-align:center;vertical-align:middle}
+.pMonthTd.pSigAdd{background:#f0faf5}
+.pMonthTd.pSigHold{background:#f0f4ff}
+.pMonthTd.pSigExit{background:#fff5f5}
+/* Signal dot — small coloured circle */
+.pDot{display:inline-block;width:11px;height:11px;border-radius:50%}
+.pDotAdd{background:#0d7a4e;box-shadow:0 0 0 2px #c3edda}
+.pDotHold{background:#2d5adb;box-shadow:0 0 0 2px #c5d4f8}
+.pDotExit{background:#b82030;box-shadow:0 0 0 2px #f5c0c5}
+.pDotPending{background:#c8d9ea}
+/* Combined filter bar — signal (left) + cap (right) + optional reset + optional month nav */
+.pFilterSection{padding:8px 18px 10px;background:#f0f6ff;border-bottom:1px solid #d1deef}
+.pFilterRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pFilterRow+.pFilterRow{margin-top:7px}
+.pFilterGroup{display:flex;align-items:center;gap:8px;flex:1;min-width:180px}
+.pFilterLabel{font-size:11px;font-weight:650;color:#506984;white-space:nowrap}
+.pSignalBar{display:flex;border-radius:8px;overflow:hidden;min-height:34px;flex:1}
+.pSeg{display:flex;align-items:center;justify-content:center;gap:5px;border:none;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;min-width:48px;line-height:1}
+.pSeg b{font-size:13px}
+.pSeg:focus-visible{outline:3px solid rgba(0,0,0,.2);outline-offset:-3px}
+.pSegAdd{background:linear-gradient(135deg,#0d7a4e,#129659);color:white}
+.pSegAdd:hover,.pSegAdd.active{background:linear-gradient(135deg,#085e3b,#0d7a4e)}
+.pSegHold{background:linear-gradient(135deg,#2d5adb,#416bff);color:white}
+.pSegHold:hover,.pSegHold.active{background:linear-gradient(135deg,#1e3fa8,#2d5adb)}
+.pSegExit{background:linear-gradient(135deg,#b82030,#dd3945);color:white}
+.pSegExit:hover,.pSegExit.active{background:linear-gradient(135deg,#8e1825,#b82030)}
+.pSegPending{background:#e8eff8;color:#506984;cursor:default;font-weight:normal}
+.pCapBar{display:flex;border-radius:8px;overflow:hidden;min-height:34px;flex:1}
+.pSegCap{background:#e4ecf6;color:#254875;flex:1}
+.pSegCap:hover,.pSegCap.active{background:#164c87;color:white}
+.pFilterReset{flex:0 0 auto}
+.pResetBtn{padding:5px 12px;border-radius:12px;border:1px solid #e0bfbf;background:#fff5f5;color:#cc3333;font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap}
+.pResetBtn:hover{background:#ffe8e8;border-color:#cc3333}
+.pFilterNav{margin-top:0}
+.pMonthNav{display:flex;align-items:center;gap:6px;font-size:12px;color:#506984}
+.pNavRange{font-weight:650}
+.pNavBtn{background:none;border:1px solid #c4d7ed;border-radius:6px;padding:2px 7px;cursor:pointer;color:#254875;font-size:12px}
+.pNavBtn:hover{background:#e1efff;border-color:#a0bdd8}
+/* Sector filter row */
+.pSectorRow{padding-bottom:4px}
+.pSectorGroup{flex:0 0 auto}
+.wSectorSelect{font-size:12px;font-weight:600;color:#254875;border:1px solid #c4d7ed;border-radius:8px;background:#fff;padding:5px 10px;cursor:pointer;min-width:160px}
+.wSectorSelect:focus{outline:2px solid #2d5adb;outline-offset:1px}
+/* QoQ direction column */
+.wQoqTd{text-align:center;vertical-align:middle}
+.wQoqArrow{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;border-radius:6px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid transparent;transition:background .15s}
+.wQoqNeutral{color:#506984;background:#eef3f9;border-color:#c4d7ed}
+.wQoqNeutral:hover{background:#d8e8f8;color:#254875}
+.wQoqUp{color:#0d7a4e;background:#edfaf4;border-color:#a3dfc0}
+.wQoqUp:hover{background:#d2f5e3}
+.wQoqDown{color:#b82030;background:#fff0f1;border-color:#f5b8bc}
+.wQoqDown:hover{background:#ffe0e2}
+/* QoQ placeholder page */
+.qoqPlaceholder{display:flex;justify-content:center;padding:40px 16px}
+.qoqPlaceholderInner{max-width:500px;text-align:center;color:#254875}
+.qoqSymbol{font-size:28px;font-weight:800;letter-spacing:-.03em;color:#103f77;margin-bottom:8px}
+.qoqPlaceholderInner h3{font-size:18px;margin:0 0 16px;color:#17365b}
+.qoqPlaceholderInner p{color:#506984;font-size:14px;line-height:1.6;margin:0 0 10px}
+.qoqNote{font-size:13px!important;color:#8aabbf!important}
+.qoqBack{display:inline-block;margin-top:20px;color:#2d5adb;font-weight:650;font-size:14px;text-decoration:none}
+.qoqBack:hover{text-decoration:underline}
 .winRules{padding:12px 16px;border:1px solid #d6e3f6;border-radius:12px;background:#f4f8fe;color:#254875}
 .winRules summary{cursor:pointer;font-weight:650}
 .winGrid{margin:18px 0 30px;border-radius:15px;overflow:hidden;border:1px solid #d1deef;scroll-margin-top:16px;background:white}

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git *)",
+      "Bash(npm *)",
+      "Bash(node *)",
+      "Bash(npx wrangler *)",
+      "Bash(npx *)",
+      "Bash(\"C:/Program Files/GitHub CLI/gh.exe\" *)",
+      "Bash(gh *)"
+    ]
+  }
+}

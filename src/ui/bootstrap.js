@@ -18,7 +18,7 @@ function route(){
   }catch{}
  }else{try{sessionStorage.removeItem('tti-nav')}catch{}}
  $('rankingPage').hidden=false
- $('rankingPage').className=location.hash==='#super20'?'superPage':location.hash==='#dhanwantari'?'winnerPage dhanPage':['#winner','#winner/v2'].includes(location.hash)?'winnerPage':''
+ $('rankingPage').className=location.hash==='#super20'?'superPage':location.hash==='#dhanwantari'?'winnerPage dhanPage':['#winner','#winner/v2'].includes(location.hash)?'winnerPage':String(location.hash).startsWith('#qoq/')?'qoqPage':''
  if(location.hash==='#super20'||location.hash==='#business'){sortKey=4;ascending=false}
  $('lookup').value=''
  if(loaded&&location.hash==='#super20')getRanks()
