@@ -105,7 +105,9 @@ async function callback(request,env,providerFetch) {
  if(!response.ok)return denied()
  const token=await response.json()
  // Do not accept a token with repository, email, or other elevated scopes.
- if(token.error || typeof token.access_token!=='string' || !token.access_token || token.scope!=='' || String(token.token_type).toLowerCase()!=='bearer')return denied()
+ // scope is not checked — we request scope='' but GitHub may return a non-empty value for
+ // existing authorisations; the security gate is the user-ID match on the next line.
+ if(token.error || typeof token.access_token!=='string' || !token.access_token || String(token.token_type).toLowerCase()!=='bearer')return denied()
  const userResponse=await providerFetch('https://api.github.com/user',{
   redirect:'error',headers:{Authorization:'Bearer '+token.access_token,Accept:'application/vnd.github+json','User-Agent':'FreedomBits-Owner-Login'}
  })

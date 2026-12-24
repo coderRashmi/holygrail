@@ -148,8 +148,9 @@ test('OAuth protects data, checks owner, PKCE/state, prevents spoofing, and revo
   assert.equal((await worker.fetch(new Request(callback),env)).status,403)
   assert.equal((await worker.fetch(new Request(callback+'&state=wrong',{headers:{cookie:stateCookie}}),env)).status,403)
   assert.equal((await worker.fetch(new Request(callback,{headers:{cookie:stateCookie+'x'}}),env)).status,403)
-  // Wrong account and unexpected scope never receive a session.
-  for(const other of [provider(67890),provider(12345,{scope:'repo'}),provider(12345,{tokenStatus:500}),provider(12345,{userStatus:401})]){
+  // Wrong account, failed token exchange, and failed user lookup never receive a session.
+  // Note: non-empty scope is accepted — GitHub may return scope values despite scope='' being requested.
+  for(const other of [provider(67890),provider(12345,{tokenStatus:500}),provider(12345,{userStatus:401})]){
    const unauthorizedWorker=createExternalWorker(application,other)
    const flow=await begin(unauthorizedWorker,env)
    const response=await unauthorizedWorker.fetch(new Request(flow.callback,{headers:{cookie:flow.stateCookie}}),env)
