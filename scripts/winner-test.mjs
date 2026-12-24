@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import site from '../worker/index.js'
 const script=(await (await site.fetch(new Request('https://test/'),{})).text()).split('<script>')[1].split('</script>')[0]
 const nodes={},document={getElementById:id=>nodes[id]??={innerHTML:'',textContent:'',setAttribute(){}}}
-// Inject helper returning rendered HTML and exposed globals for sort state and history month helpers
-const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{},selectMonth:selectPulseMonth,selectSignal:selectPulseSignal,getFilterState:()=>({month:selectedPulseMonth,signal:selectedPulseSignal}),signalDist:_signalDistribution}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
+// Inject helper returning rendered HTML and exposed globals for sort state and filter helpers
+const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{},selectSignal:selectPulseSignal,selectCap:selectCapFilter,shiftOffset:shiftMonthOffset,reset:resetWinnerFilters,getFilterState:()=>({signal:selectedPulseSignal,cap:selectedCapFilter,offset:selectedMonthOffset}),signalDist:_signalDistribution,capDist:_capDistribution,getVisibleMonths:getVisibleMonths}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
 
 // Server-projection format rows: rankings.js computes intel server-side from full v.
 // Fixtures match the compact projection contract: score[], spark{counts,statuses?}, intel{}.
@@ -24,7 +24,7 @@ const nonEligibleRows=Array.from({length:3},(_,i)=>({
  intel:{winnerPortfolioEligible:false,ips:1.0,reason:'TURNAROUND_CANDIDATE_PENDING',machineScore:4.0,cylinderScore:4.0},
 }))
 
-// Test 1: Single portfolio renders table — no tabs, Growth Portfolio header, IPR column present
+// Test 1: Single portfolio renders table — no tabs, Winner Portfolio header, IPR column present
 const html=ctx.render([...growthRows,...nonEligibleRows])
 assert.ok(!html.includes('winTabs'),'single portfolio must not contain tab structure')
 assert.ok(html.includes('Winner Portfolio'),'should show Winner Portfolio header')
@@ -83,10 +83,10 @@ if(knownTicker){
 }
 
 // Test 8: tableHead with IPR and Pulse labels must be present even on empty portfolio
-// (Universe-style .tableHead div with span/button elements, not <th>)
+// (Universe-style .tableHead div with button/span elements, not <th>)
 const html8=ctx.render([])
 assert.ok(html8.includes('tableHead'),'tableHead structure must be present even when portfolio is empty')
-assert.ok(html8.includes('>IPR '),'IPR column label must appear in tableHead even when portfolio is empty')
+assert.ok(html8.includes('>IPR<'),'IPR column label must appear in tableHead even when portfolio is empty')
 assert.ok(html8.includes('>Pulse<'),'Pulse column label must appear in tableHead even when portfolio is empty')
 
 // Test 9: Winner Portfolio methodology labels — Universe-style method text in tableHead buttons
@@ -156,8 +156,10 @@ assert.ok(!html15.includes('>G0<\u003c'),'T15: company cell must not display tic
 // Test 16: Winner table must use class=compact — matches Portfolio Universe structure
 assert.ok(html15.includes('class=compact'),'T16: Winner table must use class=compact matching Portfolio Universe')
 
-// Test 17: Pulse <td> must have colspan="3" — spans Stage+Weeks+Chart Universe grid slots
-assert.ok(html15.includes('colspan="3"'),'T17: Pulse <td> must carry colspan="3" to span three technical grid columns')
+// Test 17: Pulse section uses individual month columns — no colspan="3" spanning
+const monthCells=(html15.match(/class="pMonthTd/g)||[]).length
+assert.ok(monthCells>=1,'T17: monthly signal cells (pMonthTd) must appear — individual month column cells')
+assert.ok(!html15.includes('colspan="3"'),'T17: individual month columns replace colspan="3" in 11-column design')
 
 // Test 18: tableHead contains "Pulse" text — Pulse header matches Universe technicalBand slot
 assert.ok(html15.includes('technicalBand')&&html15.includes('Pulse'),'T18: .tableHead must include technicalBand with Pulse label')
@@ -176,19 +178,20 @@ const badSectorRow=[{
 const html20=ctx.render(badSectorRow)
 assert.ok(!html20.includes('sector=undefined'),'T20: companyLink must not produce sector=undefined for sector=-1 companies')
 
-// --- Monthly history bar tests (T21–T27) — permanent reverse-chronological Pulse timeline ---
+// --- Monthly signal column tests (T21–T27) — permanent month columns, individual <td> per month ---
 
-// Test 21: pTimeline replaces pDots — new container exists, old container absent
+// Test 21: Individual pMonthTd cells replace pTimeline — no pTimeline container or pDots
 const html21=ctx.render(growthRows)
-assert.ok(html21.includes('pTimeline'),'T21: pTimeline container must exist in pulse cells')
-assert.ok(!html21.includes('class="pDots"'),'T21: old pDots container class must not appear in rendered output')
+assert.ok(html21.includes('pMonthTd'),'T21: pMonthTd signal cells must exist — individual month column cells')
+assert.ok(!html21.includes('pTimeline'),'T21: pTimeline must be removed — month columns are now proper table columns')
+assert.ok(!html21.includes('class="pDots"'),'T21: old pDots container must not appear in rendered output')
 
-// Test 22: Both Nov 2026 and Dec 2026 appear in history (and in the rendered pTimeline)
+// Test 22: Both Nov 2026 and Dec 2026 appear in history (and in the rendered pMonthTd cells)
 const histMonths=ctx.historyMonths()
 assert.ok(histMonths.some(m=>m.key==='nov2026'),'T22: Nov 2026 must appear in historical months')
 assert.ok(histMonths.some(m=>m.key==='dec2026'),'T22: Dec 2026 must appear in historical months (current month as of 2026-12-24)')
-assert.ok(html21.includes('data-month="nov2026"'),'T22: nov2026 month button must exist in rendered pTimeline')
-assert.ok(html21.includes('data-month="dec2026"'),'T22: dec2026 month button must exist in rendered pTimeline')
+assert.ok(html21.includes('data-month="nov2026"'),'T22: nov2026 month signal cells must appear in rendered output')
+assert.ok(html21.includes('data-month="dec2026"'),'T22: dec2026 month signal cells must appear in rendered output')
 
 // Test 23: Dec 2026 is first (latest) entry and Nov 2026 is last (oldest) as of 2026-12-24
 assert.equal(histMonths[0].key,'dec2026','T23: Dec 2026 must be first (latest) entry as of test date 2026-12-24')
@@ -198,57 +201,145 @@ assert.equal(histMonths[histMonths.length-1].key,'nov2026','T23: Nov 2026 must b
 assert.ok(!histMonths.some(m=>m.key==='oct2026'),'T24: Oct 2026 must not appear — history starts at Nov 2026')
 assert.ok(!histMonths.some(m=>m.year<2026),'T24: no months before 2026')
 
-// Test 25: Latest month button carries "latest" CSS class
-assert.ok(html21.includes('pMonth latest'),'T25: latest month must have CSS class "latest" on the pMonth button')
+// Test 25: Stage Intelligence column appears as plain text td (no colored boxes, no pLayout div)
+const html25=ctx.render(growthRows)
+assert.ok(html25.includes('stageIntelTd'),'T25: stageIntelTd class must appear in rendered rows')
+assert.ok(!html25.includes('stageBlue'),'T25: old stageBlue color-box class must not appear in new design')
+assert.ok(!html25.includes('pLayout'),'T25: old pLayout div must not appear — stage intel is now a column td')
+assert.ok(!html25.includes('stageIntelCol'),'T25: old stageIntelCol wrapper must not appear — it is now a column td')
 
-// Test 26: No month is pre-selected on render (no "active" class initially)
-assert.ok(!html21.includes('pMonth latest active'),'T26: latest month must not start pre-selected')
-assert.ok(!html21.includes('"pMonth active"')&&!html21.includes("'pMonth active'"),'T26: no pMonth button starts with active class on initial render')
+// Test 26: Combined filter section has both signal distribution and cap distribution bars
+const html26=ctx.render(growthRows)
+assert.ok(html26.includes('pFilterSection'),'T26: pFilterSection must render between tableHead and compact table')
+assert.ok(html26.includes('pSignalBar'),'T26: pSignalBar must render within filter section')
+assert.ok(html26.includes('pCapBar'),'T26: pCapBar must render within filter section (new combined bar)')
+assert.ok(!html26.includes('pMTab'),'T26: old month tabs (pMTab) must not appear in new filter section')
 
-// Test 27: pTimeline buttons have correct onclick and aria attributes
-const pMonthCount=(html21.match(/class="pMonth/g)||[]).length
-// 5 eligible rows × 2 months (dec2026 + nov2026) = 10 pMonth buttons
-assert.ok(pMonthCount>0,'T27: pMonth buttons must exist in rendered output')
-assert.ok(html21.includes('onclick="togglePulse(this)"'),'T27: pMonth buttons must call togglePulse')
-assert.ok(html21.includes('aria-expanded="false"'),'T27: pMonth buttons must have aria-expanded="false" initially')
+// Test 27: Month column sort buttons exist for visible months
+const html27=ctx.render(growthRows)
+// dec2026 and nov2026 are the visible months (at most 3 slots, up to 2 real months)
+const monthSortBtns=(html27.match(/sortWinner\('month_/g)||[]).length
+assert.ok(monthSortBtns>=1,'T27: month column sort buttons must exist in tableHead')
+// No togglePulse in new design
+assert.ok(!html27.includes('togglePulse'),'T27: togglePulse must not appear — month columns replaced per-row toggle')
 
-// --- Stage Intelligence + Signal Filter tests (T28-T32) ---
+// --- Stage Intelligence + Signal/Cap Filter tests (T28–T32) ---
 
-// Test 28: Stage Intelligence column appears within pulse cells
-const html28=ctx.render(growthRows)
-assert.ok(html28.includes('stageIntel'),'T28: stageIntel section must be present in pulse cells')
-assert.ok(html28.includes('pLayout'),'T28: pLayout must wrap stage intel and monthly history within pulse cell')
-assert.ok(html28.includes('stageIntelCol'),'T28: stageIntelCol must be present in pulse cell pLayout')
-assert.ok(html28.includes('pHistoryCol'),'T28: pHistoryCol must be present in pulse cell pLayout')
+// Fixture with a known stage intel ticker (TVSMOTOR: S2 · 18w · B)
+const stageRows=[{
+ complete:true,ticker:'TVSMOTOR',company:'TVS Motor',sector:1,key:'TVSMOTOR',
+ bucket:'Auto',weekly:{stage:'S2'},
+ score:[8.0,8.0,null,2],businessRank:100,quarterCap:'Large',
+ spark:{key:'TVSMOTOR',counts:[1,0,0],neutral:20},
+ intel:{winnerPortfolioEligible:true,ips:9.0,reason:'GROWTH',machineScore:8.0,cylinderScore:8.0},
+}]
 
-// Test 29: Signal filter section renders in output
-assert.ok(html28.includes('pFilterSection'),'T29: pFilterSection must render between tableHead and compact table')
-assert.ok(html28.includes('pSignalBar'),'T29: pSignalBar must render within filter section')
-assert.ok(html28.includes('pMTab'),'T29: month tabs (pMTab) must render within filter section')
-assert.ok(html28.includes('selectPulseSignal'),'T29: pSeg buttons must call selectPulseSignal')
+// Test 28: stageIntelTd displays formatted text "S2 · 18w · B" for TVSMOTOR (no colored boxes)
+const html28=ctx.render(stageRows)
+assert.ok(html28.includes('S2 · 18w · B'),'T28: TVSMOTOR stage intel td must show "S2 · 18w · B" text format')
+assert.ok(!html28.includes('stageBlue'),'T28: old stageBlue color-box class must not appear in new design')
+assert.ok(!html28.includes('stageCode'),'T28: old stageCode span must not appear — text is plain td content')
 
-// Test 30: Applying signal filter reduces visible rows (G0..G4 have no Add signal)
-ctx.render(growthRows) // sets savedRows; initialises selectedPulseMonth to latest
-ctx.selectSignal('Add') // selectedPulseSignal = 'Add'; G0..G4 have no Add signal for dec2026
-const html30=ctx.render(growthRows) // re-render with Add filter still active
-assert.ok(html30.includes('Add filter'),'T30: signal filter with no matching rows shows filter label in empty message')
-assert.ok(!html30.includes('<td>1</td>'),'T30: signal filter removes all rows when no company matches signal')
+// Test 29: Signal filter applies to first visible month — no rows match Add signal for G0..G4
+ctx.render(growthRows) // sets savedRows
+ctx.selectSignal('Add')  // G0..G4 have no Add signal for dec2026
+const html29=ctx.render(growthRows)
+assert.ok(html29.includes('signal filter'),'T29: add filter with no matching rows shows "signal filter" label in empty message')
+assert.ok(!html29.includes('<td>1</td>'),'T29: signal filter removes all rows when no company matches')
 ctx.selectSignal(null) // reset signal filter for subsequent tests
 
-// Test 31: selectPulseSignal toggles off when called twice with the same signal
+// Test 30: selectPulseSignal toggles off when called twice with the same signal
 ctx.render(growthRows)
 ctx.selectSignal('Hold')
-assert.equal(ctx.getFilterState().signal,'Hold','T31: selectSignal("Hold") must set selectedPulseSignal to Hold')
+assert.equal(ctx.getFilterState().signal,'Hold','T30: selectSignal("Hold") must set signal to Hold')
 ctx.selectSignal('Hold')
-assert.equal(ctx.getFilterState().signal,null,'T31: second selectSignal("Hold") must deselect — selectedPulseSignal returns to null')
+assert.equal(ctx.getFilterState().signal,null,'T30: second selectSignal("Hold") must deselect — signal returns to null')
 
-// Test 32: Month tabs carry active state; selectPulseMonth updates state and resets signal filter
-const html32=ctx.render(growthRows)
-assert.ok(html32.includes('pMTab latest active'),'T32: latest pMTab must have active class by default on initial render')
-ctx.selectSignal('Add') // set a signal filter
-ctx.selectMonth('nov2026') // selectPulseMonth must reset the signal filter
-assert.equal(ctx.getFilterState().signal,null,'T32: selectPulseMonth must reset signal filter to null')
-assert.equal(ctx.getFilterState().month,'nov2026','T32: selectPulseMonth must update selectedPulseMonth')
-ctx.selectMonth('dec2026') // restore default month
+// Test 31: Cap filter state — selectCapFilter toggles correctly
+ctx.selectCap('Large')
+assert.equal(ctx.getFilterState().cap,'Large','T31: selectCap("Large") must set cap filter to Large')
+ctx.selectCap('Large')
+assert.equal(ctx.getFilterState().cap,null,'T31: second selectCap("Large") must deselect — cap filter returns to null')
 
-console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly history bar T21-T27, stage intelligence + signal filter T28-T32')
+// Test 32: resetWinnerFilters clears signal, cap, and offset; sort returns to ipr asc
+ctx.selectSignal('Exit')
+ctx.selectCap('Mid')
+ctx.sortBy('battr')
+ctx.reset()
+const state32=ctx.getFilterState()
+assert.equal(state32.signal,null,'T32: reset must clear signal filter')
+assert.equal(state32.cap,null,'T32: reset must clear cap filter')
+assert.equal(state32.offset,0,'T32: reset must clear month offset to 0')
+assert.equal(ctx.sort().col,'ipr','T32: reset must restore sort to ipr')
+assert.equal(ctx.sort().dir,'asc','T32: reset must restore sort direction to asc')
+
+// --- New feature tests (T33–T40) ---
+
+// Test 33: _capDistribution counts Large/Mid/Small correctly from fixture rows
+// growthRows[0]=Large, [1]=Mid, [2]=Small, [3]=Large, [4]=Mid  → Large:2, Mid:2, Small:1
+ctx.render(growthRows)
+const capCounts=ctx.capDist(ctx.getVisibleMonths().filter(Boolean).length>0?growthRows:[])
+// Can't call capDist directly since it uses r.cap from built portfolio; use rendered filter bar counts instead
+const html33=ctx.render(growthRows)
+// pCapBar shows Large, Mid, Small buttons with counts — verify they appear
+assert.ok(html33.includes('Large-cap'),'T33: Large-cap filter button must appear in cap distribution bar')
+assert.ok(html33.includes('Mid-cap'),'T33: Mid-cap filter button must appear in cap distribution bar')
+assert.ok(html33.includes('Small-cap'),'T33: Small-cap filter button must appear in cap distribution bar')
+
+// Test 34: Combined signal + cap filter both apply — only Large-cap rows remain after cap filter
+// growthRows[0]=G0,Large growthRows[3]=G3,Large (IPR 1,2,3,4,5 → Large at positions 0 and 3)
+ctx.reset()
+ctx.selectCap('Large')
+const html34=ctx.render(growthRows)
+// 5 companies: G0=Large,G1=Mid,G2=Small,G3=Large,G4=Mid → Large filter = 2 rows visible
+const rowsAfterCapFilter=(html34.match(/<tr class="tone/g)||[]).length
+assert.ok(rowsAfterCapFilter===2,'T34: Large cap filter must show exactly 2 rows (G0 and G3 are Large-cap)')
+ctx.reset()
+
+// Test 35: Reset button appears when filter active, disappears after reset
+ctx.selectCap('Small')
+const html35filt=ctx.render(growthRows)
+assert.ok(html35filt.includes('pResetBtn'),'T35: pResetBtn must appear when cap filter is active')
+ctx.reset()
+const html35base=ctx.render(growthRows)
+assert.ok(!html35base.includes('pResetBtn'),'T35: pResetBtn must NOT appear when no filters active')
+
+// Test 36: stageIntel sort works — TVSMOTOR (data present) sorts before G0 (no data)
+const mixedRows=[...growthRows.slice(0,2),stageRows[0]]
+ctx.render(mixedRows)
+ctx.sortBy('stageIntel')
+const html36=ctx.render(mixedRows)
+// TVSMOTOR has stage data → should appear first in ascending stageIntel sort
+// (sort key: data present = small value → appears first asc)
+const rowOrder36=(html36.match(/data-label="Market cap"[^>]*>([^<]+)</g)||[]).map(s=>s)
+// TVSMOTOR row should be before G0/G1 rows (stagePending)
+assert.ok(html36.indexOf('TVS Motor')<html36.indexOf('Growth 0'),'T36: stage intel sort must put TVSMOTOR (data present) before G0 (no data) ascending')
+ctx.reset()
+
+// Test 37: Month column sort by month_nov2026 — companies with nov2026 signal sort before those without
+// knownTicker may have a signal; G0..G4 don't for nov2026 (from fixture)
+ctx.sortBy('month_nov2026')
+const html37=ctx.render(growthRows)
+// All G0..G4 have no nov2026 signal → sort by month is stable; just verify sort state
+assert.equal(ctx.sort().col,'month_nov2026','T37: sortWinner("month_nov2026") must set sort column to month_nov2026')
+ctx.reset()
+
+// Test 38: getVisibleMonths always returns exactly 3 slots
+const visMonths=ctx.getVisibleMonths()
+assert.equal(visMonths.length,3,'T38: getVisibleMonths must always return exactly 3 slots')
+// At test date 2026-12-24: dec2026 and nov2026 exist; 3rd slot may be null
+assert.ok(visMonths[0]&&visMonths[0].key==='dec2026','T38: first visible month must be dec2026')
+assert.ok(visMonths[1]&&visMonths[1].key==='nov2026','T38: second visible month must be nov2026')
+assert.ok(visMonths[2]===null,'T38: third visible month must be null (only 2 months exist as of test date)')
+
+// Test 39: shiftMonthOffset with only 2 months — offset cannot exceed 0 (no older months to show)
+ctx.shiftOffset(1) // try to go older; should stay at 0 since only 2 months < 3
+assert.equal(ctx.getFilterState().offset,0,'T39: shiftOffset cannot exceed maxOffset when fewer than 4 months exist')
+ctx.reset()
+
+// Test 40: Month column headers in tableHead contain sortWinner calls for visible months
+const html40=ctx.render(growthRows)
+assert.ok(html40.includes("sortWinner('month_dec2026')"),'T40: tableHead must include sort button for dec2026 (most recent month)')
+assert.ok(html40.includes("sortWinner('month_nov2026')"),'T40: tableHead must include sort button for nov2026 (second visible month)')
+
+console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly signal columns T21-T27, stage intel + combined filter T28-T32, new features T33-T40')

@@ -249,8 +249,8 @@ nav .info{margin-left:0}
 #cards .tableHead{background:#edf4fc;color:#17365b;font-size:13px}
 #cards .tableHead .identity{grid-column:span 3;background:linear-gradient(105deg,#102f56,#204d80)}
 #cards .tableHead .quarterBand{grid-column:span 4;background:linear-gradient(105deg,#144885,#2364aa)}
-/* Winner Portfolio: identity=span 2 (IPR+Company), quarterBand=span 5 (Cap+4 scores) */
-.winnerPage #cards .tableHead .identity{grid-column:span 2}
+/* Winner Portfolio: identity=span 3 (IPR+StageIntel+Company), quarterBand=span 5 (Cap+4 scores), technicalBand=span 3 (3 months) */
+.winnerPage #cards{--cols:4% 8% 13% 7% 9% 9% 11% 7% 11% 11% 10%}
 .winnerPage #cards .tableHead .quarterBand{grid-column:span 5}
 #cards .tableHead .technicalBand{background:linear-gradient(105deg,#12365f,#20538d)}
 #cards .tableHead>div{font-size:14px;letter-spacing:.015em;font-weight:750;padding:12px 4px}
@@ -288,59 +288,33 @@ nav .info{margin-left:0}
 @media(max-width:700px){
  #cards .tableHead .identity{display:block;grid-column:1/-1}
  #cards .tableHead .identity::after{content:"Rank · Company · Market Cap";display:block;font-size:12px;font-weight:500;color:#e2efff;margin-top:3px}
- .winnerPage #cards .tableHead .identity::after{content:"IPR · Company"}
+ .winnerPage #cards .tableHead .identity::after{content:"IPR · Stage · Company"}
 }
 
 .winnerPage #sectorTabs,.winnerPage .hero h1{display:none}
-.pulse{width:clamp(80px,15%,20%);text-align:center;vertical-align:middle}
-.pDots{display:flex;justify-content:space-evenly;align-items:center;gap:0}
-.pDot{display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.pDot.green{background:#129659}.pDot.blue{background:#416bff}.pDot.red{background:#dd3945}
-.pDot.blank{background:transparent}
-.pLbls{display:flex;justify-content:space-evenly;margin-top:3px}
-.pLbl{font-size:10px;color:#8aabbf;font-variant-numeric:tabular-nums;min-width:24px;text-align:center}
-.pulse button{background:none;border:none;padding:2px 0;cursor:pointer;display:flex;justify-content:space-evenly;width:100%}
-.pulse button .pDot{margin:0 2px}
-/* Individual pulse dot buttons (legacy .pDots structure) */
-.pDots button.pDot{border:none;padding:0;cursor:pointer;width:9px;height:9px;border-radius:50%}
-/* Pulse column spans the three technical slots (Stage + Weeks + Chart) */
-#cards .compact td[colspan="3"]{grid-column:span 3}
-/* Pulse monthly history bar — horizontal scrollable, newest first */
-.pTimeline{display:flex;overflow-x:auto;gap:4px;padding:2px 0 4px;scrollbar-width:thin;scrollbar-color:#c4d7ed transparent;-webkit-overflow-scrolling:touch}
-.pTimeline::-webkit-scrollbar{height:3px}
-.pTimeline::-webkit-scrollbar-thumb{background:#c4d7ed;border-radius:2px}
-/* .pulse .pMonth specificity (0,2,0) overrides .pulse button (0,1,1) from legacy rule */
-.pulse .pMonth{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;min-width:40px;padding:4px 7px;border-radius:8px;border:1px solid #d6e3f6;background:#f4f8fe;color:#254875;font-size:11px;cursor:pointer;line-height:1;transition:background .15s,border-color .15s}
-.pulse .pMonth:hover{background:#e1efff;border-color:#a0bdd8}
-.pulse .pMonth.latest{border-color:#416bff;color:#2040a8}
-.pulse .pMonth.active{background:#164c87;color:white;border-color:#164c87}
-.pulse .pMonth.active .pDot{outline:2px solid rgba(255,255,255,.4);outline-offset:1px}
-.pMonthLbl{font-weight:650;font-size:11px;white-space:nowrap}
-/* Pulse cell two-column layout: stage intelligence (left) + monthly history (right) */
-.pLayout{display:flex;gap:6px;align-items:flex-start;min-height:44px}
-.stageIntelCol{flex:0 0 auto;min-width:68px;max-width:95px}
-.pHistoryCol{flex:1 1 0;min-width:0}
-/* Stage Intelligence — illustrative; replaced by TradingView indicator output */
-.stageIntel{padding:4px 6px;border-radius:6px;border-left:3px solid currentColor;font-size:11px;line-height:1.4;background:#f4f8fe}
-.stageIntel.stageBlue{color:#1b4fa8;background:#eef4ff;border-color:#416bff}
-.stageIntel.stageRed{color:#9b1c27;background:#fff0f1;border-color:#dd3945}
-.stageIntel.stagePending{color:#8aabbf;background:#f4f8fe;border-color:#c4d7ed;font-style:italic}
-.stageCode{font-weight:750}
-.stageDur{font-size:11px}
-.stageClass{display:block;font-size:10px;margin-top:2px;white-space:nowrap}
-/* Signal distribution bar — sits between tableHead and table */
+/* Winner Portfolio: company column is 3rd (after IPR + StageIntel) */
+@media(min-width:701px){
+ .winnerPage #cards .compact tbody tr td:nth-child(2){align-items:center}
+ .winnerPage #cards .compact tbody tr td:nth-child(3){align-items:flex-start}
+ .winnerPage #cards .compact tbody tr td:nth-child(3) a{font-weight:700;color:#103f77}
+}
+/* Stage Intelligence column — plain text "S2 · 18w · B" (illustrative; replaced by TradingView output) */
+.stageIntelTd{font-size:12px;white-space:nowrap;text-align:center;vertical-align:middle;color:#254875}
+.stageIntelTd.stagePending{color:#8aabbf;font-style:italic}
+/* Monthly signal columns — individual <td> per month */
+.pMonthTd{text-align:center;vertical-align:middle;font-size:12px;font-weight:600}
+.pMonthTd.pSigAdd{color:#0d7a4e;background:#f0faf5}
+.pMonthTd.pSigHold{color:#2d5adb;background:#f0f4ff}
+.pMonthTd.pSigExit{color:#b82030;background:#fff5f5}
+.pMonthTd.pSigPending{color:#8aabbf}
+/* Combined filter bar — signal (left) + cap (right) + optional reset + optional month nav */
 .pFilterSection{padding:8px 18px 10px;background:#f0f6ff;border-bottom:1px solid #d1deef}
-.pFilterHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
-.pMonthTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
-.pMonthTabs::-webkit-scrollbar{display:none}
-.pMTab{flex-shrink:0;padding:3px 10px;border-radius:12px;border:1px solid #c4d7ed;background:white;color:#254875;font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
-.pMTab:hover{background:#e1efff;border-color:#a0bdd8}
-.pMTab.latest{border-color:#416bff;color:#2040a8}
-.pMTab.active{background:#164c87;color:white;border-color:#164c87}
-.pClearFilter{padding:3px 10px;border-radius:12px;border:1px solid #c4d7ed;background:white;color:#506984;font-size:11px;cursor:pointer;white-space:nowrap}
-.pClearFilter:hover{background:#ffe8e8;color:#cc3333;border-color:#cc3333}
-.pSignalBar{display:flex;border-radius:8px;overflow:hidden;min-height:34px}
-.pSeg{display:flex;align-items:center;justify-content:center;gap:5px;border:none;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;min-width:50px;line-height:1}
+.pFilterRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pFilterRow+.pFilterRow{margin-top:7px}
+.pFilterGroup{display:flex;align-items:center;gap:8px;flex:1;min-width:180px}
+.pFilterLabel{font-size:11px;font-weight:650;color:#506984;white-space:nowrap}
+.pSignalBar{display:flex;border-radius:8px;overflow:hidden;min-height:34px;flex:1}
+.pSeg{display:flex;align-items:center;justify-content:center;gap:5px;border:none;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;min-width:48px;line-height:1}
 .pSeg b{font-size:13px}
 .pSeg:focus-visible{outline:3px solid rgba(0,0,0,.2);outline-offset:-3px}
 .pSegAdd{background:linear-gradient(135deg,#0d7a4e,#129659);color:white}
@@ -350,6 +324,17 @@ nav .info{margin-left:0}
 .pSegExit{background:linear-gradient(135deg,#b82030,#dd3945);color:white}
 .pSegExit:hover,.pSegExit.active{background:linear-gradient(135deg,#8e1825,#b82030)}
 .pSegPending{background:#e8eff8;color:#506984;cursor:default;font-weight:normal}
+.pCapBar{display:flex;border-radius:8px;overflow:hidden;min-height:34px;flex:1}
+.pSegCap{background:#e4ecf6;color:#254875;flex:1}
+.pSegCap:hover,.pSegCap.active{background:#164c87;color:white}
+.pFilterReset{flex:0 0 auto}
+.pResetBtn{padding:5px 12px;border-radius:12px;border:1px solid #e0bfbf;background:#fff5f5;color:#cc3333;font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap}
+.pResetBtn:hover{background:#ffe8e8;border-color:#cc3333}
+.pFilterNav{margin-top:0}
+.pMonthNav{display:flex;align-items:center;gap:6px;font-size:12px;color:#506984}
+.pNavRange{font-weight:650}
+.pNavBtn{background:none;border:1px solid #c4d7ed;border-radius:6px;padding:2px 7px;cursor:pointer;color:#254875;font-size:12px}
+.pNavBtn:hover{background:#e1efff;border-color:#a0bdd8}
 .winRules{padding:12px 16px;border:1px solid #d6e3f6;border-radius:12px;background:#f4f8fe;color:#254875}
 .winRules summary{cursor:pointer;font-weight:650}
 .winGrid{margin:18px 0 30px;border-radius:15px;overflow:hidden;border:1px solid #d1deef;scroll-margin-top:16px;background:white}
