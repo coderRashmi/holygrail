@@ -1,6 +1,6 @@
 // winner.js — Winner Portfolio using Portfolio Universe visual language (PM spec 8006340693)
 // Same .compact table + .tableHead structure as Portfolio Universe.
-// Two differences only: IPR as first column, reverse-chronological monthly Pulse history (colspan="3").
+// Two differences only: IPR as first column, Pulse section with stage intel + monthly history (colspan="3").
 // Classification is computed server-side (rankings.js). Each row carries r.intel{} with
 // winnerPortfolioEligible, ips, machineScore, cylinderScore. rankByIPS, snapshot, capOf,
 // sectors, companyLink, esc, momentumBar, normalize, displayDate: bundle globals.
@@ -14,12 +14,27 @@ function winnerSelection(rows) {
 // Module-level sort state
 let winnerSort = { col: 'ipr', dir: 'asc' }
 
+// Pulse section: global month and signal filter state
+let selectedPulseMonth = null  // null = auto-latest; set to 'nov2026' etc. on user selection
+let selectedPulseSignal = null // null = all companies; 'Add'/'Hold'/'Exit' = filtered
+
 function sortWinner(col) {
  if (winnerSort.col === col) {
   winnerSort.dir = winnerSort.dir === 'asc' ? 'desc' : 'asc'
  } else {
   winnerSort = { col, dir: 'asc' }
  }
+ showRanks()
+}
+
+function selectPulseMonth(key) {
+ selectedPulseMonth = key
+ selectedPulseSignal = null // reset signal filter when month changes
+ showRanks()
+}
+
+function selectPulseSignal(signal) {
+ selectedPulseSignal = selectedPulseSignal === signal ? null : signal
  showRanks()
 }
 
@@ -61,9 +76,9 @@ function applyWinnerSort(rows, { col, dir }) {
   else if (col === 'battr') { av = a.businessRank; bv = b.businessRank }
   else if (col === 'pulse') {
    const months = _allHistoricalMonths()
-   const latestKey = months[0].key // newest first, index 0 is latest
-   const sa = _getMonthSig(latestKey, a.ticker)?.status
-   const sb = _getMonthSig(latestKey, b.ticker)?.status
+   const sortKey = selectedPulseMonth || months[0].key
+   const sa = _getMonthSig(sortKey, a.ticker)?.status
+   const sb = _getMonthSig(sortKey, b.ticker)?.status
    av = sa != null && sa !== 'Pending' ? (pulseOrder[sa] ?? null) : null
    bv = sb != null && sb !== 'Pending' ? (pulseOrder[sb] ?? null) : null
   }
@@ -95,14 +110,100 @@ function _allHistoricalMonths() {
 }
 
 function _getMonthSig(monthKey, ticker) {
- // Map monthKey → signal global. Naming convention: 'nov2026' → novSignals, 'dec2026' → decSignals.
- // Add new entries here as monthly signal globals are added to the bundle.
- const registry = {
-  'nov2026': typeof novSignals !== 'undefined' ? novSignals : null,
-  'dec2026': typeof decSignals !== 'undefined' ? decSignals : null,
+ // Uses monthlySignals bundle global (built by compose.mjs from monthly signal data files).
+ // As new months are added to the bundle, they appear here automatically.
+ if (typeof monthlySignals !== 'undefined' && monthlySignals[monthKey]) {
+  return monthlySignals[monthKey][ticker] || null
  }
- const signals = registry[monthKey] || null
- return signals ? signals[ticker] || null : null
+ // Legacy fallback for nov2026 before monthlySignals was introduced
+ if (monthKey === 'nov2026' && typeof novSignals !== 'undefined') {
+  return novSignals[ticker] || null
+ }
+ return null
+}
+
+// Illustrative Stage Intelligence data — hardcoded for initial UI demonstration.
+// Keys: NSE ticker symbols. Values: { stage, weeks, classification }
+// classification: 'A' = Early Advance, 'B' = Established Advance, 'C' = Mature Advance
+// These will be replaced by live Dhanvantari TradingView indicator output.
+// Integration point: replace _stageIntelData lookup with indicator API response.
+const _stageIntelData = {
+ 'TVSMOTOR': { stage: 'S2', weeks: 18, classification: 'B' },  // illustrative
+ 'CRAFTSMAN': { stage: 'S2', weeks: 5, classification: 'A' },  // illustrative
+}
+const _stageClassLabels = { A: 'Early Advance', B: 'Established Advance', C: 'Mature Advance' }
+
+function stageIntelCell(r) {
+ const data = _stageIntelData[r.ticker] || null
+ if (!data) {
+  return '<div class="stageIntel stagePending" title="Awaiting TradingView indicator">S? · —</div>'
+ }
+ const colorCls = (data.stage === 'S2' || data.stage === 'S1') ? 'stageBlue' : 'stageRed'
+ const classLabel = data.classification
+  ? (data.classification + ' – ' + (_stageClassLabels[data.classification] || ''))
+  : ''
+ return '<div class="stageIntel ' + colorCls + '">' +
+  '<span class="stageCode">' + esc(data.stage) + '</span>' +
+  '<span class="stageDur"> · ' + data.weeks + 'w</span>' +
+  (classLabel ? '<br><small class="stageClass">' + esc(classLabel) + '</small>' : '') +
+  '</div>'
+}
+
+function _signalDistribution(rows, monthKey) {
+ const counts = { Add: 0, Hold: 0, Exit: 0, Pending: 0 }
+ for (const r of rows) {
+  const sig = _getMonthSig(monthKey, r.ticker)
+  const status = (sig && sig.status && sig.status !== 'Pending') ? sig.status : 'Pending'
+  counts[status] = (counts[status] || 0) + 1
+ }
+ return counts
+}
+
+function buildPulseFilterSection(allRows, months) {
+ const activeMth = selectedPulseMonth || months[0].key
+ const dist = _signalDistribution(allRows, activeMth)
+ const activeMthObj = months.find(m => m.key === activeMth)
+ const activeMthLabel = activeMthObj ? activeMthObj.label + ' ' + activeMthObj.year : ''
+
+ const monthTabs = months.map((m, i) => {
+  const isActive = m.key === activeMth
+  return '<button class="pMTab' + (i === 0 ? ' latest' : '') + (isActive ? ' active' : '') +
+   '" onclick="selectPulseMonth(\'' + m.key + '\')" aria-label="' + m.label + ' ' + m.year + '">' +
+   m.label + ' \'' + String(m.year).slice(2) + '</button>'
+ }).join('')
+
+ const clearBtn = selectedPulseSignal
+  ? '<button class="pClearFilter" onclick="selectPulseSignal(null)" aria-label="Clear signal filter">× All</button>'
+  : ''
+
+ // Proportional bar: flex values map to counts (minimum 0.5 so zero-count segments stay tiny but visible)
+ const fA = Math.max(dist.Add, 0.5)
+ const fH = Math.max(dist.Hold, 0.5)
+ const fE = Math.max(dist.Exit, 0.5)
+ const fP = dist.Pending > 0 ? dist.Pending : 0
+
+ const segA = '<button class="pSeg pSegAdd' + (selectedPulseSignal === 'Add' ? ' active' : '') +
+  '" style="flex:' + fA + '" onclick="selectPulseSignal(\'Add\')" aria-label="Filter Add: ' + dist.Add + ' companies">' +
+  '<span>Add</span><b>' + dist.Add + '</b></button>'
+ const segH = '<button class="pSeg pSegHold' + (selectedPulseSignal === 'Hold' ? ' active' : '') +
+  '" style="flex:' + fH + '" onclick="selectPulseSignal(\'Hold\')" aria-label="Filter Hold: ' + dist.Hold + ' companies">' +
+  '<span>Hold</span><b>' + dist.Hold + '</b></button>'
+ const segE = '<button class="pSeg pSegExit' + (selectedPulseSignal === 'Exit' ? ' active' : '') +
+  '" style="flex:' + fE + '" onclick="selectPulseSignal(\'Exit\')" aria-label="Filter Exit: ' + dist.Exit + ' companies">' +
+  '<span>Exit</span><b>' + dist.Exit + '</b></button>'
+ const segP = fP > 0
+  ? '<span class="pSeg pSegPending" style="flex:' + fP + '">Pending · ' + dist.Pending + '</span>'
+  : ''
+
+ return '<div class="pFilterSection">' +
+  '<div class="pFilterHeader">' +
+   '<div class="pMonthTabs">' + monthTabs + '</div>' +
+   (clearBtn ? '<div>' + clearBtn + '</div>' : '') +
+  '</div>' +
+  '<div class="pSignalBar" role="group" aria-label="Signal distribution · ' + esc(activeMthLabel) + '">' +
+   segA + segH + segE + segP +
+  '</div>' +
+  '</div>'
 }
 
 function pulseCell(r) {
@@ -112,7 +213,7 @@ function pulseCell(r) {
  const weekly = typeof snapshot === 'function' ? snapshot(r) : null
  const weeksLine = weekly?.weeks != null ? ' · ' + weekly.weeks + ' wks S2' + (weekly.manual ? ' (manual)' : '') : ''
 
- // One button per month, newest first. .latest marks the most recent month.
+ // Per-company month buttons: clicking toggles the detail panel for that company
  const buttons = months.map((m, i) => {
   const sig = _getMonthSig(m.key, ticker)
   const hasSignal = sig && sig.status && sig.status !== 'Pending'
@@ -136,8 +237,13 @@ function pulseCell(r) {
   return '<div class="dhDetail" data-month="' + m.key + '" hidden><b>' + m.label + ' ' + m.year + ' · ' + esc(ticker) + '</b>' + info + counter + '<a href="' + companyLink(r) + '">Company research →</a></div>'
  }).join('')
 
- // colspan="3": spans Stage + Weeks + Chart column slots from Universe grid
- return '<td colspan="3" class="pulse"><div class="pTimeline">' + buttons + '</div>' + panels + '</td>'
+ // pLayout: stage intelligence (left) + monthly history (right) within the 3-column pulse area
+ return '<td colspan="3" class="pulse">' +
+  '<div class="pLayout">' +
+   '<div class="stageIntelCol">' + stageIntelCell(r) + '</div>' +
+   '<div class="pHistoryCol"><div class="pTimeline">' + buttons + '</div>' + panels + '</div>' +
+  '</div>' +
+  '</td>'
 }
 
 function renderWinners(visible, q) {
@@ -150,6 +256,11 @@ function renderWinners(visible, q) {
  $('selection').textContent = eligible + ' companies eligible · Stage 2 · ranked by IPS'
 
  const months = _allHistoricalMonths()
+ // Initialise selectedPulseMonth to latest if unset or no longer in history
+ if (!selectedPulseMonth || !months.some(m => m.key === selectedPulseMonth)) {
+  selectedPulseMonth = months[0].key
+ }
+
  // Show latest 3 month labels in the band header
  const monthLabels = months.slice(0, 3).map(m => m.label).join(' | ')
 
@@ -162,7 +273,7 @@ function renderWinners(visible, q) {
  const winnerHead = '<div class="tableHead">' +
   '<div class="identity">Company Profile</div>' +
   '<div class="quarterBand">Fundamental Analysis</div>' +
-  '<div class="technicalBand">Pulse <small>· ' + esc(monthLabels) + '</small></div>' +
+  '<div class="technicalBand">Pulse <small>· Stage · History · ' + esc(monthLabels) + '</small></div>' +
   '<span onclick="sortWinner(\'ipr\')" style="cursor:pointer">IPR ' + sa('ipr') + '</span>' +
   '<span>Company</span>' +
   '<span>Market Cap</span>' +
@@ -178,10 +289,18 @@ function renderWinners(visible, q) {
    '<strong>Pulse</strong><span class="method">' + esc(monthLabels) + '</span></button>' +
   '</div>'
 
- const filtered = applyWinnerSort(
-  growthRows.filter(r => visible(r) && (!q || [r.company, r.ticker].some(s => normalize(s || '').includes(q)))),
-  winnerSort,
- )
+ // All pre-filter visible rows (used for signal distribution counts)
+ const allVisible = growthRows.filter(r => visible(r) && (!q || [r.company, r.ticker].some(s => normalize(s || '').includes(q))))
+
+ let filtered = applyWinnerSort(allVisible, winnerSort)
+
+ // Apply signal filter: show only companies with the selected signal for the selected month
+ if (selectedPulseSignal) {
+  filtered = filtered.filter(r => {
+   const sig = _getMonthSig(selectedPulseMonth, r.ticker)
+   return sig && sig.status === selectedPulseSignal
+  })
+ }
 
  const rows = filtered.map(r => {
   const toneClass = 'tone' + (r.ipr != null ? Math.min(5, r.ipr) : 0)
@@ -200,14 +319,22 @@ function renderWinners(visible, q) {
   return '<tr class="' + toneClass + '">' + iprCell + companyCell + capCell + bpCell + bqCell + catalystsCell + battrCell + pulseCell(r) + '</tr>'
  }).join('')
 
+ const activeMthLabel = months.find(m => m.key === selectedPulseMonth)?.label || ''
  const emptyRow = filtered.length === 0
-  ? '<tr><td colspan="10" style="text-align:center;padding:16px">' + (growthRows.length ? 'No matches.' : 'No eligible companies in this period.') + '</td></tr>'
+  ? '<tr><td colspan="10" style="text-align:center;padding:16px">' +
+   (selectedPulseSignal
+    ? esc(selectedPulseSignal) + ' filter: no companies for ' + esc(activeMthLabel) + '. <button onclick="selectPulseSignal(null)" style="border:none;background:none;cursor:pointer;color:#416bff;text-decoration:underline">Show all</button>'
+    : (growthRows.length ? 'No matches.' : 'No eligible companies in this period.'))
+   + '</td></tr>'
   : ''
 
- const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p>Eligible companies meet Business Quality (MACHINE ≥ 6) and Business Performance (Four Cylinders ≥ 6) thresholds with confirmed Stage 2. Companies are ranked by investment priority (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse is the monthly technical signal — Add (green), Hold (blue), Exit (red).</p></details>'
+ const pFilterSection = buildPulseFilterSection(allVisible, months)
+
+ const info = '<details class="winRules"><summary><small>ⓘ About this portfolio</small></summary><p>Eligible companies meet Business Quality (MACHINE ≥ 6) and Business Performance (Four Cylinders ≥ 6) thresholds with confirmed Stage 2. Companies are ranked by investment priority (IPR = relative rank). Business Attractiveness reflects the Business Rank score out of 610. Pulse shows the monthly technical signal — Add (green), Hold (blue), Exit (red). Stage Intelligence is illustrative and will be replaced by TradingView indicator output.</p></details>'
 
  $('cards').innerHTML = info + '<section class="winGrid"><header><h3>Winner Portfolio <span>' + eligible + '</span></h3></header>' +
   winnerHead +
+  pFilterSection +
   '<table class=compact><tbody>' + rows + emptyRow + '</tbody></table>' +
   '</section>'
 }
@@ -219,7 +346,7 @@ function togglePulse(button) {
  const panel = cell.querySelector('.dhDetail[data-month="' + monthKey + '"]')
  if (!panel) return
  const closing = !panel.hidden
- // Collapse all panels and deactivate all month buttons
+ // Collapse all panels and deactivate all month buttons in this row
  cell.querySelectorAll('.dhDetail').forEach(p => { p.hidden = true })
  cell.querySelectorAll('.pMonth').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-expanded', 'false') })
  if (!closing) {

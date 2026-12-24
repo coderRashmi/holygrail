@@ -316,6 +316,40 @@ nav .info{margin-left:0}
 .pulse .pMonth.active{background:#164c87;color:white;border-color:#164c87}
 .pulse .pMonth.active .pDot{outline:2px solid rgba(255,255,255,.4);outline-offset:1px}
 .pMonthLbl{font-weight:650;font-size:11px;white-space:nowrap}
+/* Pulse cell two-column layout: stage intelligence (left) + monthly history (right) */
+.pLayout{display:flex;gap:6px;align-items:flex-start;min-height:44px}
+.stageIntelCol{flex:0 0 auto;min-width:68px;max-width:95px}
+.pHistoryCol{flex:1 1 0;min-width:0}
+/* Stage Intelligence — illustrative; replaced by TradingView indicator output */
+.stageIntel{padding:4px 6px;border-radius:6px;border-left:3px solid currentColor;font-size:11px;line-height:1.4;background:#f4f8fe}
+.stageIntel.stageBlue{color:#1b4fa8;background:#eef4ff;border-color:#416bff}
+.stageIntel.stageRed{color:#9b1c27;background:#fff0f1;border-color:#dd3945}
+.stageIntel.stagePending{color:#8aabbf;background:#f4f8fe;border-color:#c4d7ed;font-style:italic}
+.stageCode{font-weight:750}
+.stageDur{font-size:11px}
+.stageClass{display:block;font-size:10px;margin-top:2px;white-space:nowrap}
+/* Signal distribution bar — sits between tableHead and table */
+.pFilterSection{padding:8px 18px 10px;background:#f0f6ff;border-bottom:1px solid #d1deef}
+.pFilterHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.pMonthTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
+.pMonthTabs::-webkit-scrollbar{display:none}
+.pMTab{flex-shrink:0;padding:3px 10px;border-radius:12px;border:1px solid #c4d7ed;background:white;color:#254875;font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
+.pMTab:hover{background:#e1efff;border-color:#a0bdd8}
+.pMTab.latest{border-color:#416bff;color:#2040a8}
+.pMTab.active{background:#164c87;color:white;border-color:#164c87}
+.pClearFilter{padding:3px 10px;border-radius:12px;border:1px solid #c4d7ed;background:white;color:#506984;font-size:11px;cursor:pointer;white-space:nowrap}
+.pClearFilter:hover{background:#ffe8e8;color:#cc3333;border-color:#cc3333}
+.pSignalBar{display:flex;border-radius:8px;overflow:hidden;min-height:34px}
+.pSeg{display:flex;align-items:center;justify-content:center;gap:5px;border:none;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap;padding:5px 8px;min-width:50px;line-height:1}
+.pSeg b{font-size:13px}
+.pSeg:focus-visible{outline:3px solid rgba(0,0,0,.2);outline-offset:-3px}
+.pSegAdd{background:linear-gradient(135deg,#0d7a4e,#129659);color:white}
+.pSegAdd:hover,.pSegAdd.active{background:linear-gradient(135deg,#085e3b,#0d7a4e)}
+.pSegHold{background:linear-gradient(135deg,#2d5adb,#416bff);color:white}
+.pSegHold:hover,.pSegHold.active{background:linear-gradient(135deg,#1e3fa8,#2d5adb)}
+.pSegExit{background:linear-gradient(135deg,#b82030,#dd3945);color:white}
+.pSegExit:hover,.pSegExit.active{background:linear-gradient(135deg,#8e1825,#b82030)}
+.pSegPending{background:#e8eff8;color:#506984;cursor:default;font-weight:normal}
 .winRules{padding:12px 16px;border:1px solid #d6e3f6;border-radius:12px;background:#f4f8fe;color:#254875}
 .winRules summary{cursor:pointer;font-weight:650}
 .winGrid{margin:18px 0 30px;border-radius:15px;overflow:hidden;border:1px solid #d1deef;scroll-margin-top:16px;background:white}

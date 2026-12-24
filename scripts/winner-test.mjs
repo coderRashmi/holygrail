@@ -3,7 +3,7 @@ import site from '../worker/index.js'
 const script=(await (await site.fetch(new Request('https://test/'),{})).text()).split('<script>')[1].split('</script>')[0]
 const nodes={},document={getElementById:id=>nodes[id]??={innerHTML:'',textContent:'',setAttribute(){}}}
 // Inject helper returning rendered HTML and exposed globals for sort state and history month helpers
-const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{}}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
+const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{},selectMonth:selectPulseMonth,selectSignal:selectPulseSignal,getFilterState:()=>({month:selectedPulseMonth,signal:selectedPulseSignal}),signalDist:_signalDistribution}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
 
 // Server-projection format rows: rankings.js computes intel server-side from full v.
 // Fixtures match the compact projection contract: score[], spark{counts,statuses?}, intel{}.
@@ -212,4 +212,43 @@ assert.ok(pMonthCount>0,'T27: pMonth buttons must exist in rendered output')
 assert.ok(html21.includes('onclick="togglePulse(this)"'),'T27: pMonth buttons must call togglePulse')
 assert.ok(html21.includes('aria-expanded="false"'),'T27: pMonth buttons must have aria-expanded="false" initially')
 
-console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly history bar T21-T27')
+// --- Stage Intelligence + Signal Filter tests (T28-T32) ---
+
+// Test 28: Stage Intelligence column appears within pulse cells
+const html28=ctx.render(growthRows)
+assert.ok(html28.includes('stageIntel'),'T28: stageIntel section must be present in pulse cells')
+assert.ok(html28.includes('pLayout'),'T28: pLayout must wrap stage intel and monthly history within pulse cell')
+assert.ok(html28.includes('stageIntelCol'),'T28: stageIntelCol must be present in pulse cell pLayout')
+assert.ok(html28.includes('pHistoryCol'),'T28: pHistoryCol must be present in pulse cell pLayout')
+
+// Test 29: Signal filter section renders in output
+assert.ok(html28.includes('pFilterSection'),'T29: pFilterSection must render between tableHead and compact table')
+assert.ok(html28.includes('pSignalBar'),'T29: pSignalBar must render within filter section')
+assert.ok(html28.includes('pMTab'),'T29: month tabs (pMTab) must render within filter section')
+assert.ok(html28.includes('selectPulseSignal'),'T29: pSeg buttons must call selectPulseSignal')
+
+// Test 30: Applying signal filter reduces visible rows (G0..G4 have no Add signal)
+ctx.render(growthRows) // sets savedRows; initialises selectedPulseMonth to latest
+ctx.selectSignal('Add') // selectedPulseSignal = 'Add'; G0..G4 have no Add signal for dec2026
+const html30=ctx.render(growthRows) // re-render with Add filter still active
+assert.ok(html30.includes('Add filter'),'T30: signal filter with no matching rows shows filter label in empty message')
+assert.ok(!html30.includes('<td>1</td>'),'T30: signal filter removes all rows when no company matches signal')
+ctx.selectSignal(null) // reset signal filter for subsequent tests
+
+// Test 31: selectPulseSignal toggles off when called twice with the same signal
+ctx.render(growthRows)
+ctx.selectSignal('Hold')
+assert.equal(ctx.getFilterState().signal,'Hold','T31: selectSignal("Hold") must set selectedPulseSignal to Hold')
+ctx.selectSignal('Hold')
+assert.equal(ctx.getFilterState().signal,null,'T31: second selectSignal("Hold") must deselect — selectedPulseSignal returns to null')
+
+// Test 32: Month tabs carry active state; selectPulseMonth updates state and resets signal filter
+const html32=ctx.render(growthRows)
+assert.ok(html32.includes('pMTab latest active'),'T32: latest pMTab must have active class by default on initial render')
+ctx.selectSignal('Add') // set a signal filter
+ctx.selectMonth('nov2026') // selectPulseMonth must reset the signal filter
+assert.equal(ctx.getFilterState().signal,null,'T32: selectPulseMonth must reset signal filter to null')
+assert.equal(ctx.getFilterState().month,'nov2026','T32: selectPulseMonth must update selectedPulseMonth')
+ctx.selectMonth('dec2026') // restore default month
+
+console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly history bar T21-T27, stage intelligence + signal filter T28-T32')
