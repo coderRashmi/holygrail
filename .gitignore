@@ -1,2 +1,13 @@
 dist/
 site.tar.gz
+worker/index.js
+node_modules/
+.env
+.env.*
+!.env.example
+
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+.claude/settings.local.json

@@ -1,10 +1,11 @@
+import {exampleAction} from './action-fixture.mjs'
 import site from '../worker/index.js'
 import assert from 'node:assert/strict'
 let map=new Map(),env={BUCKET:{put:(k,v)=>map.set(k,v),get:k=>map.has(k)?Response.json(JSON.parse(map.get(k))):null}}
 async function call(method,name,report){
 let req=new Request('https://test/mcp',{method:'POST',headers:{'oai-authenticated-user-id':'u'},body:JSON.stringify({id:4,method,params:{name,arguments:{company:'TVSMOTOR',report:JSON.stringify(report)}}})})
 return (await (await site.fetch(req,env)).json()).result}
-assert.equal((await call('tools/list')).tools.length,3)
+assert.deepEqual((await call('tools/list')).tools.map(t=>t.name),['sector_rankings','assessment_guide','save_assessment','get_machine_dimension','update_machine_dimension'])
 const guide=(await call('tools/call','assessment_guide')).content[0].text
 const schema=JSON.parse(guide.split('\n').at(-1).split(' After research call')[0])
 const page=await (await site.fetch(new Request('https://test/'),env)).text()
@@ -66,9 +67,9 @@ const check=browser(doc,fakeLocation,{addEventListener(){}},{getItem(){}},async(
 
 await check.getRanks()
 assert.equal(nodes.cards.innerHTML.match(/<tr class="tone/g).length,4)
-assert.equal(nodes.sectorTabs.innerHTML.match(/<a /g).length,5)
+assert.equal(nodes.sectorTabs.innerHTML.match(/<a /g).length,6)
 for(const sector of ['industrials','technology','healthcare','financials']){fakeLocation.hash='#'+sector;check.showRanks();assert.equal(nodes.cards.innerHTML.match(/<tr class="tone/g).length,1)}
-console.log('PASS: five sector pages and company rows')
+console.log('PASS: six sector tiles and company rows')
 const set=async (action,keys,label,id=0)=>site.fetch(new Request('https://test/buckets',{method:'POST',headers:{'x-tti':'buckets','oai-authenticated-user-id':'u'},body:JSON.stringify({action,keys,label,id})}),env)
 const get=async()=> (await site.fetch(new Request('https://test/rankings',{headers:{'oai-authenticated-user-id':'u'}}),env)).json()
 assert.equal(summary({company:'Titan Company Ltd',sector:'Consumption'}).bucket,'Jewellery')
@@ -196,8 +197,9 @@ assert(!rollingTwenty([{...live[0],weekly:{...live[0].weekly,stage:'S3'}},live[1
 console.log('PASS: rolling Super 20, replacement, incomplete records, stage exits and numeric sorting')
 const draft={...schema.vTemplate,company:'Example Manufacturing',ticker:'EXAMPLE',date:'2026-12-16',scope:'Consolidated',bucket:'Auto components',sector:'Industrials',quarterCap:'Small',weekly:{stage:'S2',weeks:35,trend:'Uptrend',checked:'2026-12-16'},sources:Object.fromEntries(Object.keys(schema.vTemplate.sources).map(k=>[k,[k,'https://example.org/'+k]]))}
 const points='Sales grew 30%.|Earnings rose 15%.|Volume rose 5%.'
-draft.machine=draft.machine.map(()=>[4,points,'d'])
+draft.machine=draft.machine.map((_,i)=>[4,i===1?exampleAction(4):points,'d'])
 draft.cylinders=draft.cylinders.map(()=>[4,3,points,points,'q'])
+draft.debtReview={basis:'gross',start:100,end:80,outlook:3}
 for(const code of Object.keys(draft.plugs))draft.plugs[code]=['Neutral',points,'c']
 draft.plugs.M1=['Live',points,'c']
 draft.business=draft.business.map((_,i)=>[i===18?2:1,'Evidence from the company'])
@@ -260,7 +262,7 @@ for(const ticker of ['NSE','MCX','BSE']){
  const old={ticker,sector:4,bucket:'Exchanges',score:[6,8,null,7]}
  const moved=routing.assignBucket(old,{[ticker]:{id:4,label:'Exchanges'}})
  assert.deepEqual([moved.sector,moved.bucket,moved.score],[3,'Exchanges',old.score])
- assert.equal(routing.exchangeGrouping(old).sector,'IT & Technology')
+ assert.equal(routing.exchangeGrouping(old).sector,'Technology')
 }
 assert.equal(routing.assignBucket({ticker:'ICICIBANK',sector:4},{}).sector,4)
 console.log('PASS: exchange grouping and retained scores')

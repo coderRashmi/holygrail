@@ -1,10 +1,17 @@
 {
-  "name": "sites-worker-esm-starter",
+  "name": "think-tank-india",
   "private": true,
   "type": "module",
   "scripts": {
+    "research:check": "node scripts/research-check.mjs",
+    "generate": "node compose.mjs",
     "build": "bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
-    "dev": "node scripts/preview.mjs"
+    "test": "node scripts/test-all.mjs",
+    "test:scoring": "node --test scripts/scoring.test.mjs",
+    "test:contract": "node compose.mjs && node scripts/check.mjs",
+    "test:sparks": "node compose.mjs && node scripts/spark-test.mjs",
+    "dev": "node compose.mjs && node scripts/preview.mjs",
+    "build:staging": "TTI_DASHBOARD_URL=https://freedombits-staging.dhanvantari.workers.dev node compose.mjs"
   }
 }
