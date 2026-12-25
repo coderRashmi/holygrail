@@ -68,3 +68,8 @@ For routine edits use the smallest existing operation. Check the affected record
 For Action, echo the returned weekly snapshot as beforeWeekly along with period, priorDate and before. An identical revision without new sources returns changed=false and writes nothing. A changed row or weekly snapshot requires a fresh read. After an ambiguous failure read the target before retrying. Preserve separate alias evidence. Storage still archives and conditionally replaces JSON objects and verifies their bytes. Multiple alias writes are not a single transaction.
 
 The staging Action page uses one request to load a row and three to save (selection check, update, row readback), compared with two and six at baseline. Initial selection loading is separate. Supporting research is opt-in. The archive comparison runs only on explicit request. These counts measure browser requests, excluding D1 operations and latency. Run `node compose.mjs` then `node scripts/machine-update.test.mjs` for the isolated contract test. Never send a full report for a field edit. Add a validated domain command and preservation tests first when no scoped operation exists.
+
+
+## Task 001 branding baseline
+
+Task 001 branding changes — lotus logo, Dhanvantari typography and MCP tool description — were approved by the Product Owner on 2026-12-23 and merged into `feature/winner-v2-preview`. The accepted branding baseline is commit `0c02bade60cc1e6b2d670f012315951f93306a82` (tag `task-001-dhanvantari-branding`). The branding work is included in the Task 003 integration history; this note preserves its acceptance record alongside the later Task 002B and Task 003 baselines.
