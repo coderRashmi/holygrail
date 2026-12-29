@@ -14,7 +14,7 @@ export function firePage(model) {
  const metrics=[['Units sold','units',0],['Operating revenue · ₹ crore','salesCr'],['EBITDA · ₹ crore','ebitdaCr'],['EBITDA margin · %','margin'],['PAT · ₹ crore','patCr'],['Basic EPS · ₹','eps'],['Revenue per vehicle · ₹*','revenuePerUnit',0],['EBITDA per vehicle · ₹*','profitPerUnit',0]]
  const table=metrics.map(([label,k,d])=>{
   const diff=k==='margin'?blended[0].margin-blended[1].margin:changes[k]
-  return '<tr><td>'+label+'</td><td>'+num(blended[1][k],d)+'</td><td>'+num(blended[0][k],d)+'</td><td>'+(diff>0?'+':'')+num(diff)+(k==='margin'?' pp':'%')+'</td></tr>'
+  return '<tr><td>'+label+'</td><td>'+num(blended[1][k],Number(d??2))+'</td><td>'+num(blended[0][k],Number(d??2))+'</td><td>'+(diff>0?'+':'')+num(diff)+(k==='margin'?' pp':'%')+'</td></tr>'
  }).join('')
  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TVS Motor · FIRE | Dhanvantari</title>
 <style>
