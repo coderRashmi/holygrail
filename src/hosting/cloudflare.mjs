@@ -1,3 +1,4 @@
+import {fireFetch} from './fire.mjs'
 import {researchPage} from './research-page.mjs'
 import {actionAudit} from './action-audit.mjs'
 import {actionReview} from './action-review.mjs'
@@ -30,7 +31,7 @@ export function createExternalWorker(application=app,providerFetch=fetch) {
   headers.set('oai-authenticated-user-id','owner')
   const guarded=new Request(request,{headers})
   try {
-   const result=await application.fetch(guarded,{BUCKET:createD1ObjectStore(env.DB),stagingActionAliases:true})
+   const result=await fireFetch(application,guarded,{BUCKET:createD1ObjectStore(env.DB),stagingActionAliases:true},env.DB)
    return privateResponse(result.body,result.status,result.headers)
   }catch{return privateResponse('Staging storage is temporarily unavailable.',503)}
  }}
