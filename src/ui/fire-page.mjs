@@ -3,15 +3,16 @@ export function firePage(model) {
  const {scores,rows,state,total,blended,changes}=model
  const num=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-IN',{maximumFractionDigits:d}):'—'
  const cardNames=['Future earnings & valuation','Incremental ROIC','ROIC decomposition','Unit economics']
- const notes=['Current EPS is historical. No verified three-year forecast, volume ceiling or exit valuation.',
+ const notes=['Runway and expected price return require an evidence-backed volume ceiling and exit valuation.',
  'A comparable three-year capital series, reinvestment rate and WACC are required.',
  'Use matched operating capital and after-tax operating profit. EBITDA margin cannot substitute for ROIC.',
  'Vehicle-only EBITDA, peer benchmarks and fixed costs per vehicle are unverified. Blended values below earn no points.']
  const cards=rows.map((group,i)=>'<article><h2><b>'+'FIRE'[i]+'</b>'+cardNames[i]+'<span>'+num(scores[i])+' / 25</span></h2>'+
  group.map(r=>'<div class="line">'+r.label+'<span>'+(r.value===null?'Unverified':num(r.value)+r.suffix)+'</span><strong>'+num(r.pts)+' / '+r.max+'</strong></div>').join('')+
+ (i===0&&model.estimate?'<p>FY26 actual ₹'+num(model.estimate.base)+' → FY29E ₹'+num(model.estimate.end)+' per share. <a href="https://arihantresearch.arihantcapital.com/mumbai_research/TVS_Motors_Q2FY27_Result_Update.pdf">Arihant estimate</a> · Three fiscal years from FY26. This is an analyst scenario.</p>':'')+
  (scores[i]===null?'<p>'+notes[i]+'</p>':'')+'<details><summary>Formulas & point bands</summary>'+
  group.map(r=>'<p><strong>'+r.label+'</strong> · '+r.formula+'<br>'+r.limits.map((v,j)=>'≥ '+v+r.suffix+' → '+r.points[j]).join(' · ')+'</p>').join('')+'Below the first threshold earns zero. Missing data stays unverified.</details></article>').join('')
- const metrics=[['Units sold','units',0],['Operating revenue · ₹ crore','salesCr'],['EBITDA · ₹ crore','ebitdaCr'],['EBITDA margin · %','margin'],['PAT · ₹ crore','patCr'],['Basic EPS · ₹','eps'],['Revenue per vehicle · ₹*','revenuePerUnit',0],['EBITDA per vehicle · ₹*','profitPerUnit',0]]
+ const metrics=[['Units sold','units',0],['Operating revenue · ₹ crore','salesCr'],['EBITDA · ₹ crore','ebitdaCr'],['EBITDA margin · %','margin'],['Employee cost · ₹ crore','employeeCr'],['Depreciation & amortisation · ₹ crore','depreciationCr'],['PAT · ₹ crore','patCr'],['Basic EPS · ₹','eps'],['Revenue per vehicle · ₹*','revenuePerUnit',0],['EBITDA per vehicle · ₹*','profitPerUnit',0]]
  const table=metrics.map(([label,k,d])=>{
   const diff=k==='margin'?blended[0].margin-blended[1].margin:changes[k]
   return '<tr><td>'+label+'</td><td>'+num(blended[1][k],Number(d??2))+'</td><td>'+num(blended[0][k],Number(d??2))+'</td><td>'+(diff>0?'+':'')+num(diff)+(k==='margin'?' pp':'%')+'</td></tr>'
@@ -29,7 +30,7 @@ span{margin-left:auto;white-space:nowrap}.line,td,th{padding:7px 0;border-bottom
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:7px}th:first-child,td:first-child{text-align:left}
 th{background:#edf4fb}tr:nth-last-child(-n+2) td{font-weight:650;color:#0c685e}
 @media(max-width:750px){section{grid-template-columns:1fr}main{padding:12px}article{padding:12px}h2{font-size:15px}.line,td,th{font-size:12px}td,th{padding:6px 3px}}
-</style><main><a href="/#winner">← Winner Portfolio</a>
+</style><main><a href="/?company=TVSMOTOR">← TVS Motor</a> &nbsp; · &nbsp; <a href="/#winner">Winner Portfolio</a>
 <header><div><small>DHANVANTARI &nbsp; / &nbsp; FIRE PILOT</small><h1>TVS Motor Company</h1>TVSMOTOR · Q2 FY27 · Standalone · 30 Sep 2026</div><div>FIRE score<strong>${num(total)} / 100 · ${state}</strong>UE01 · Vehicle manufacturing</div></header>
 <strong>${total===null?'Score withheld until all four components are verified.':'All four components verified.'}</strong>
 <p>Green requires 65 or more and at least 10 in each component. Orange covers other complete scores of 50 or more. Red is below 50.</p>
