@@ -6,6 +6,17 @@ export const fireWinnerUI = `<style>
 .winGrid .firePilot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 15px;background:#eaf4fa;color:#234765;border-bottom:1px solid #c9dfea;font-size:14px}
 .winGrid .firePilot a{font-weight:700;color:#075e75;text-decoration:underline}
 .winGrid .firePilot small{font-size:13px}
+#tiles .firePair{display:grid;grid-template-rows:1fr 1fr;gap:6px;min-width:0}
+#companyPage.pilot #tiles .firePair>.ptile{display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px;padding:8px 11px;grid-column:auto;grid-row:auto;border-radius:12px;text-decoration:none;font-size:14px}
+#companyPage.pilot #tiles .firePair .ptile>b{font-size:19px;letter-spacing:-.4px}
+#companyPage.pilot #tiles .firePair .ptile small{font-size:12px}
+#companyPage.pilot #tiles .firePair a.ptile{background:#edf8f7;color:#105d57;border-color:#b3d9d4}
+#companyPage.pilot #tiles .firePair a.ptile:hover{border-color:#105d57}
+#companyPage.pilot #tiles .firePair .ptile>span{font-size:14px}
+#cards a.fireDot,.winGrid .firePilot a.fireDot{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;padding:0;font:700 20px/1 Arial;text-decoration:none;border-radius:50%;vertical-align:middle}
+#cards a.fireDot:hover{background:#d4e9ef}
+#cards .winGrid .firePilot{gap:6px}
+@media(max-width:570px){#tiles .firePair{grid-column:1/-1}}
 </style>
 <script>
 ;(()=>{
@@ -23,15 +34,56 @@ export const fireWinnerUI = `<style>
    return (x-y)*(options.dir==='asc'?1:-1)
   })
  }
- function pilotLink(compact){
-  const a=document.createElement('a')
-  a.href='/fire/TVSMOTOR'
-  const status=snapshot?.state||'Unverified'
-  a.title='TVS Motor FIRE · '+status
-  a.setAttribute('aria-label',a.title)
-  a.textContent=(compact?'':'TVSMOTOR · FIRE ')+(snapshot?.total==null?'—':'●')+(compact?'':' '+status+' ↗')
-  if(order[status]!=null)a.style.color=['#08724a','#b15400','#bc2730'][order[status]]
-  return a
+ function pilotLink(tile=false){
+  const link=document.createElement('a')
+  const state=snapshot?.state||'Unverified'
+  const rated=Number.isFinite(snapshot?.total)&&order[state]!=null
+  link.href='/fire/TVSMOTOR'
+  link.title='TVS Motor FIRE · '+state+(rated?' · '+snapshot.total+'/100':'')+' · View analysis'
+  link.setAttribute('aria-label',link.title)
+  const dot=document.createElement('b')
+  dot.textContent=rated?'●':'○'
+  dot.style.color=rated?['#08724a','#ad5100','#bc2730'][order[state]]:'#546b83'
+  link.className=tile?'ptile':'fireDot'
+  if(tile){
+   link.innerHTML='<span>FIRE ↗</span><small></small>'
+   link.lastChild.textContent=rated?snapshot.total+' / 100':state
+   link.firstChild.prepend(dot,' ')
+  }else link.append(dot)
+  return link
+ }
+ function companyFire(){
+  const rank=document.querySelector('#tiles > button.ptile[onclick="choose(3)"]')
+  if(!rank)return
+  const pair=document.createElement('div')
+  pair.className='firePair'
+  rank.replaceWith(pair)
+  pair.append(rank)
+  if(String(a?.ticker||query).toUpperCase()==='TVSMOTOR')pair.append(pilotLink(true))
+  else{
+   const empty=document.createElement('div')
+   empty.className='ptile'
+   empty.innerHTML='<span>FIRE</span><small>Unverified</small>'
+   pair.append(empty)
+  }
+ }
+ if(typeof pilotDisplay==='function'){
+  const displayPilot=pilotDisplay
+  pilotDisplay=function(...args){displayPilot(...args);companyFire()}
+  companyFire()
+ }
+ function sectorFire(){
+  for(const rank of document.querySelectorAll('#cards td a[href*="company=TVSMOTOR"][href*="view=business"]')){
+   if(new URL(rank.href).searchParams.get('company')!=='TVSMOTOR'||rank.parentElement.querySelector('.fireDot'))continue
+   rank.after(pilotLink())
+  }
+ }
+ if(!start){
+  const root=document.getElementById('cards')
+  if(root){
+   new MutationObserver(()=>{if(!root.querySelector('.winGrid'))sectorFire()}).observe(root,{childList:true,subtree:true})
+   sectorFire()
+  }
  }
  renderWinners=function(...args){
   render(...args)
@@ -47,19 +99,22 @@ export const fireWinnerUI = `<style>
    if(row.cells.length!==12)continue
    const cell=row.insertCell(7)
    cell.dataset.label='FIRE'
-   if(row.cells[1].querySelector('a')?.textContent.trim()==='TVSMOTOR')cell.append(pilotLink(true))
+   if(row.cells[1].querySelector('a')?.textContent.trim()==='TVSMOTOR')cell.append(pilotLink())
    else {cell.textContent='—';cell.title='No FIRE assessment'}
   }
   if(!buildGrowthPortfolio().some(r=>r.ticker==='TVSMOTOR')){
    const strip=document.createElement('div')
    strip.className='firePilot'
-   strip.innerHTML='<small>Research pilot · outside ranked winners</small>'
-   strip.prepend(pilotLink(false))
+   strip.innerHTML='<a href="/?company=TVSMOTOR&amp;from=winner">TVSMOTOR</a><strong>FIRE</strong><small>Outside ranked winners</small>'
+   strip.querySelector('strong').after(pilotLink())
    grid.querySelector('header').after(strip)
   }
  }
  fetch('/fire/TVSMOTOR/summary',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
   snapshot=data
+  const tile=document.querySelector('#tiles .firePair a')
+  if(tile)tile.replaceWith(pilotLink(true))
+  for(const dot of document.querySelectorAll('#cards .fireDot'))dot.replaceWith(pilotLink())
   if(document.querySelector('#cards .winGrid'))showRanks()
  }).catch(()=>{})
 })()

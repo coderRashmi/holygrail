@@ -17,6 +17,10 @@ export function fireCompute(inputs) {
  }))
  const changes={}
  for(const k of Object.keys(blended[0])) changes[k]=growth(blended[0][k],blended[1][k])
+ // Source-backed forecast, never substitute trailing growth for an estimate.
+ const {fy26BasicEps,fy29EstimatedEps}=inputs
+ const estimate=[fy26BasicEps,fy29EstimatedEps].every(n=>finite(n)&&n>0)
+  ? {base:fy26BasicEps,end:fy29EstimatedEps,cagr:100*(Math.cbrt(fy29EstimatedEps/fy26BasicEps)-1)} : null
  const spread=x=>finite(x)&&finite(v.wacc)?x-v.wacc:null
  const bands=(label,value,suffix,max,limits,points,formula)=>{
   const valid=finite(value)
@@ -25,7 +29,7 @@ export function fireCompute(inputs) {
  }
  const ten=[4,7,10],fifteen=[5,10,15],five=[2,3,5]
  const rows=[
-  [bands('EPS growth',v.epsCagr,'%',10,[10,15,20],ten,'Three-year forecast EPS CAGR'),
+  [bands('EPS growth · estimate',estimate?.cagr??v.epsCagr,'%',10,[10,15,20],ten,'Three-year forecast EPS CAGR'),
    bands('Runway',v.years,' yr',10,[2,4,6],ten,'Years to supported volume ceiling'),
    bands('Price return',v.priceCagr,'%',5,[10,15,20],five,'Annualised return to year-three exit price')],
   [bands('Incremental spread',spread(v.roiic),' pp',15,[0.01,5,10],fifteen,'Three-year change in NOPAT ÷ lagged change in invested capital, less WACC'),
@@ -37,5 +41,5 @@ export function fireCompute(inputs) {
    bands('Scale benefit',finite(v.fixedUnit)&&v.fixedUnit>=0&&finite(v.prevFixedUnit)&&v.prevFixedUnit>0?100*(1-v.fixedUnit/v.prevFixedUnit):null,'%',5,[0.01,5,10],five,'Reduction in matched fixed operating costs per vehicle')]
  ]
  const scores=rows.map(group=>group.some(x=>x.pts===null)?null:group.reduce((a,x)=>a+x.pts,0))
- return {blended,changes,rows,scores,...fireStatus(scores)}
+ return {estimate,blended,changes,rows,scores,...fireStatus(scores)}
 }
