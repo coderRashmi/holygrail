@@ -1,0 +1,8 @@
+export const gearLabels={G1:'Weak',G2:'Developing',G3:'Established',G4:'Strong',G5:'Exceptional',R:'Reverse · confirmed destructive investment',N:'Neutral · insufficient evidence'}
+export function gearIcon(code){
+ const paths={G1:'M-8 -8L0 -13V13M-8 13H8',G2:'M-9 -6C-9 -16 9 -16 9 -6C9 0 -4 6 -9 13H9',G3:'M-8 -11Q-2 -15 5 -12C12 -8 9 0 0 0C13 0 12 13 1 13Q-5 13 -9 10',G4:'M6 13V-13L-10 5H10',G5:'M8 -13H-7L-8 -1C13 -9 15 13 0 13Q-5 13 -9 10',R:'M-8 13V-13H1C13 -13 13 1 1 1H-8M1 1L10 13',N:'M-9 13V-13L9 13V-13'}
+ const c=code==='R'?'#703ac2':code==='N'?'#65768a':'#142e49',d=code==='R'?-9:code==='N'?0:9
+ return '<svg aria-hidden="true" width="34" height="34" viewBox="-48 -48 96 96"><path d="M0 31L'+d+' -7" stroke="'+c+'" stroke-width="10"/><path d="M-30 45Q-28 33 -13 30L-10 25H10L13 30Q28 33 30 45Z" fill="'+c+'"/><g transform="translate('+d+' -17)"><rect x="-28" y="-28" width="56" height="56" rx="21" fill="'+(code==='N'?'white':c)+'" stroke="'+c+'" stroke-width="4"/><path d="'+paths[code]+'" stroke="'+(code==='N'?c:'white')+'" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g></svg>'
+}
+export const gearIcons=Object.fromEntries(Object.keys(gearLabels).map(k=>[k,gearIcon(k)]))
+export const gearLegend='<details class="gearLegend" style="padding:9px 14px;background:#f0f5fa;color:#142e49;font-size:14px"><summary style="cursor:pointer;font-weight:650">FIRE gear legend · 1–5 / R / N</summary><div style="display:flex;flex-wrap:wrap;gap:14px;padding-top:8px">'+Object.entries(gearLabels).map(([k,v])=>'<span style="display:inline-flex;align-items:center">'+gearIcons[k]+v+'</span>').join('')+'</div></details>'

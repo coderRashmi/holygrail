@@ -1,10 +1,10 @@
-const fe=s=>String(s??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const fn=n=>Number.isFinite(n)?n.toLocaleString('en-IN',{maximumFractionDigits:2}):'—'
-const ftable=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(s=>'<th>'+fe(s)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
-function fcDoc(title,banner,body){
+export const fe=s=>String(s??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+export const fn=n=>Number.isFinite(n)?n.toLocaleString('en-IN',{maximumFractionDigits:2}):'—'
+export const ftable=(head,rows)=>'<div class="scroll"><table><thead><tr>'+head.map(s=>'<th>'+fe(s)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+export function fcDoc(title,banner,body,period){
  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fe(title)} · FIRE</title><style>
  *{box-sizing:border-box}body{font:15px/1.5 system-ui;color:#132f4a;background:#f2f6fa;margin:0;font-variant-numeric:tabular-nums}main{max-width:1120px;padding:22px;margin:auto}header{background:#113252;color:white;padding:24px;margin:14px 0;border-radius:14px}h1,h2,p{margin:6px 0}h2{font-size:18px}section{display:grid;grid-template-columns:1fr 1fr;gap:12px}article{min-width:0;background:white;border:1px solid #dae5eb;border-radius:12px;padding:16px;margin-bottom:12px}a,summary{color:#075f65;font-weight:650;cursor:pointer}span{color:#637388}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;text-align:right;white-space:nowrap;border-bottom:1px solid #e4ebf2}th{background:#edf4f9}td:first-child,th:first-child{text-align:left}.summary td:last-child{text-align:left;white-space:normal;min-width:245px}.summary tr:hover{background:#f0faf6}details{margin:12px 0}li{margin:5px 0}small{letter-spacing:1px}@media(max-width:740px){section{grid-template-columns:1fr}main{padding:10px}article{padding:10px}h1{font-size:23px}}
- </style><main><a href="/#winner">Winner Portfolio</a> · <a href="/fire/coverage">All FIRE results</a><header><small>DHANVANTARI · Q2 FY27 · 30 DEC 2026</small><h1>${fe(title)}</h1>${banner}</header>${body}</main></html>`
+ </style><main><a href="/#winner">Winner Portfolio</a> · <a href="/fire/coverage">All FIRE results</a><header><small>DHANVANTARI · ${fe(period||'Q2 FY27 · 30 DEC 2026')}</small><h1>${fe(title)}</h1>${banner}</header>${body}</main></html>`
 }
 const fstatus=m=>m.total==null?'Unverified':m.total+' / 100 · '+m.state
 export function coverageReport(extra,originals){

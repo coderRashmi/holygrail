@@ -1,3 +1,4 @@
+import {gearIcons,gearLabels,gearLegend} from './gear-icons.mjs'
 // Staging-only enhancement, isolated from the managed Site bundle.
 export const fireWinnerUI = `<style>
 .winnerPage #cards .winGrid{--cols:52px 140px 72px 96px 96px 96px 180px 60px 48px 90px 90px 90px 90px}
@@ -12,7 +13,7 @@ export const fireWinnerUI = `<style>
 #companyPage.pilot #tiles .firePair a.ptile{background:#edf8f7;color:#105d57;border-color:#b3d9d4}
 #companyPage.pilot #tiles .firePair a.ptile:hover{border-color:#105d57}
 #companyPage.pilot #tiles .firePair .ptile>span{font-size:14px}
-#cards .fireDot{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:0;padding:0;font:700 20px/1 Arial;text-decoration:none;border-radius:50%;vertical-align:middle}
+#cards .fireDot{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;padding:0;font:700 20px/1 Arial;text-decoration:none;border-radius:50%;vertical-align:middle}
 #cards a.fireDot:hover{background:#d4e9ef}
 #cards .winGrid .firePilot{gap:6px}
 @media(max-width:570px){#tiles .firePair{grid-column:1/-1}}
@@ -22,10 +23,11 @@ export const fireWinnerUI = `<style>
  if(typeof renderWinners!=='function'||typeof applyWinnerSort!=='function')return
  const render=renderWinners,sort=applyWinnerSort
  let snapshots={}
+ const icons=${JSON.stringify(gearIcons)},labels=${JSON.stringify(gearLabels)},legend=${JSON.stringify(gearLegend)}
  const canon=t=>t==='GVT&D'?'GVTD':t
- const assessed=t=>Object.hasOwn(snapshots,canon(t))||['TVSMOTOR','EICHERMOT'].includes(t)
- const order={'Ignited':0,'Warming up':1,'Off':2}
- const rank=row=>order[snapshots[canon(row.ticker)]?.state]
+ const assessed=t=>Object.hasOwn(snapshots,canon(t))
+ const order={G5:0,G4:1,G3:2,G2:3,G1:4,R:5}
+ const rank=row=>order[snapshots[canon(row.ticker)]?.gear]
  applyWinnerSort=function(rows,options){
   if(options.col!=='fire')return sort(rows,options)
   return rows.slice().sort((a,b)=>{
@@ -40,20 +42,24 @@ export const fireWinnerUI = `<style>
   const snapshot=snapshots[ticker]
   const link=document.createElement(tile||interactive?'a':'span')
   link.dataset.ticker=ticker
-  const state=snapshot?.state||'Unverified'
-  const rated=Number.isFinite(snapshot?.total)&&order[state]!=null
+  const gear=snapshot?.gear||'N'
   if(tile||interactive)link.href='/fire/'+ticker
-  link.title=ticker+' FIRE · '+state+(rated?' · '+snapshot.total+'/100'+(snapshot.scenario?' · expansion scenario':''):(snapshot?.count!=null?' · '+snapshot.count+'/12 measures':''))
+  link.title=[ticker+' FIRE',gear,labels[gear],snapshot?.total!=null?snapshot.total+'/15':'',snapshot?.move,snapshot?.reason].filter(Boolean).join(' · ')
   link.setAttribute('aria-label',link.title)
-  const dot=document.createElement('b')
-  dot.textContent=rated?'●':'○'
-  dot.style.color=rated?['#08724a','#ad5100','#bc2730'][order[state]]:'#546b83'
+  link.dataset.gear=gear
   link.className=tile?'ptile':'fireDot'
+  link.innerHTML=icons[gear]
   if(tile){
-   link.innerHTML='<span>FIRE ↗</span><small></small>'
-   link.lastChild.textContent=rated?snapshot.total+' / 100':state
-   link.firstChild.prepend(dot,' ')
-  }else link.append(dot)
+   const description=document.createElement('span')
+   description.textContent='FIRE ↗ '+gear+(snapshot?.total!=null?' · '+snapshot.total+'/15':'')
+   const note=document.createElement('small')
+   note.style.cssText='display:block;white-space:normal;line-height:1.35;overflow-wrap:anywhere'
+   note.textContent=[snapshot?.move,snapshot?.reason].filter(Boolean).join(' · ')
+   description.append(note)
+   link.style.cssText='height:auto;white-space:normal;gap:6px'
+   link.firstChild.style.flexShrink='0'
+   link.append(description)
+  }
   return link
  }
  function companyFire(){
@@ -101,22 +107,17 @@ export const fireWinnerUI = `<style>
   button.innerHTML='<strong>FIRE</strong><span class="method">'+(winnerSort.col==='fire'?(winnerSort.dir==='asc'?'↑':'↓'):'↕')+'</span>'
   button.onclick=()=>sortWinner('fire')
   head.insertBefore(button,head.children[11])
+  grid.insertAdjacentHTML('afterbegin',legend)
   for(const row of grid.querySelectorAll('table.compact tbody tr')){
    if(row.cells.length===1){row.cells[0].colSpan=13;continue}
    if(row.cells.length!==12)continue
    const cell=row.insertCell(7)
    cell.dataset.label='FIRE'
    const ticker=row.cells[1].querySelector('a')?.textContent.trim()
-   if(assessed(ticker))cell.append(pilotLink(ticker))
-   else {cell.textContent='—';cell.title='No FIRE assessment'}
+   cell.append(pilotLink(ticker))
+
   }
-  if(!buildGrowthPortfolio().some(r=>r.ticker==='TVSMOTOR')){
-   const strip=document.createElement('div')
-   strip.className='firePilot'
-   strip.innerHTML='<b>TVSMOTOR</b><strong>FIRE</strong><small>Outside ranked winners</small>'
-   strip.querySelector('strong').after(pilotLink('TVSMOTOR'))
-   grid.querySelector('header').after(strip)
-  }
+
  }
  fetch('/fire/summary',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
   snapshots=data||{}
@@ -128,3 +129,4 @@ export const fireWinnerUI = `<style>
  }).catch(()=>{})
 })()
 </script>`
+
