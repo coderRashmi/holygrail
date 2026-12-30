@@ -1,3 +1,5 @@
+import { strengthRead } from './financial-strength.mjs'
+import { strengthUI } from '../ui/financial-strength.mjs'
 import {fireCompute} from '../domain/intelligence/fire.mjs'
 import {firePage} from '../ui/fire-page.mjs'
 import {fireWinnerUI} from '../ui/fire-winner.mjs'
@@ -22,8 +24,8 @@ export async function fireFetch(app,request,bindings,db) {
   if(!all&&!results[ticker])return new Response('Snapshot unavailable',{status:404})
   return Response.json(all?results:results[ticker],{headers:{'Cache-Control':'no-store'}})
  }
- const response=await app.fetch(request,bindings)
+ const response=await strengthRead(app,request,bindings,db)
  if(path!=='/'||request.method!=='GET'||!response.ok||!response.headers.get('content-type')?.includes('text/html'))return response
  const html=await response.text()
- return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+'</html>'),{headers:response.headers})
+ return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+strengthUI()+'</html>'),{headers:response.headers})
 }
