@@ -1,6 +1,7 @@
 import { strengthRead } from './financial-strength.mjs'
 import { strengthUI } from '../ui/financial-strength.mjs'
-import {fireCompute} from '../domain/intelligence/fire.mjs'
+import {coveragePage,coverageReport} from '../ui/fire-coverage.mjs'
+import {coverageModel,fireCompute} from '../domain/intelligence/fire.mjs'
 import {firePage} from '../ui/fire-page.mjs'
 import {fireWinnerUI} from '../ui/fire-winner.mjs'
 
@@ -10,17 +11,38 @@ export async function fireFetch(app,request,bindings,db) {
  const ticker=path.split('/')[2]
  const symbols=['TVSMOTOR','EICHERMOT']
  const all=path==='/fire/summary'
- if(all||symbols.includes(ticker)&&(path==='/fire/'+ticker||path==='/fire/'+ticker+'/summary')){
+ const report=path==='/fire/coverage'
+ const detail=/^\/fire\/[A-Z0-9]+(?:\/summary)?$/.test(path)&&!symbols.includes(ticker)
+ const extra={}
+ if(all||report||detail){
+  if(request.method!=='GET')return new Response(null,{status:405})
+  const {results}=await db.prepare("SELECT ticker,inputs FROM fire_snapshots WHERE period_end=? AND model='FIRE-S2-v1'").bind('2026-09-30').all()
+  for(const row of results){
+   if(detail&&row.ticker!==ticker)continue
+   const m=coverageModel(JSON.parse(row.inputs))
+   extra[row.ticker]=m
+  }
+  if(detail){
+   const model=extra[ticker]
+   if(!model)return new Response('Snapshot unavailable',{status:404})
+   if(path.endsWith('/summary'))return Response.json({state:model.state,total:model.total,count:model.count})
+   return fireDocument(coveragePage(model))
+  }
+ }
+ if(all||report||symbols.includes(ticker)&&(path==='/fire/'+ticker||path==='/fire/'+ticker+'/summary')){
   if(request.method!=='GET')return new Response(null,{status:405})
   const results={}
-  for(const symbol of all?symbols:[ticker]){
+  for(const symbol of all||report?symbols:[ticker]){
    const row=await db.prepare("SELECT inputs FROM fire_snapshots WHERE ticker=? AND period_end=? AND basis='standalone' AND model='UE01-v1.1'")
     .bind(symbol,'2026-09-30').first()
    if(!row)continue
    const model=fireCompute(JSON.parse(row.inputs))
    if(path==='/fire/'+symbol)return new Response(firePage(model,symbol),{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
    results[symbol]={state:model.state,total:model.total}
+   if(report)results[symbol].scores=model.scores
   }
+  if(report)return fireDocument(coverageReport(extra,results))
+  for(const [key,m] of Object.entries(extra))results[key]={state:m.state,total:m.total,count:m.count,scenario:!!m.input.footprint}
   if(!all&&!results[ticker])return new Response('Snapshot unavailable',{status:404})
   return Response.json(all?results:results[ticker],{headers:{'Cache-Control':'no-store'}})
  }
@@ -28,4 +50,8 @@ export async function fireFetch(app,request,bindings,db) {
  if(path!=='/'||request.method!=='GET'||!response.ok||!response.headers.get('content-type')?.includes('text/html'))return response
  const html=await response.text()
  return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+strengthUI()+'</html>'),{headers:response.headers})
+}
+
+function fireDocument(html){
+ return new Response(html,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
 }
