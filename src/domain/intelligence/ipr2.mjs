@@ -22,10 +22,13 @@ export function rankFundamentals(rows, snapshots) {
   const parts=[weighted(row.machine,3.5),weighted(row.four,2.5),gear,growth]
   const available=parts.reduce((sum,n)=>sum+(n??0),0)
   const max=parts.reduce((sum,n,i)=>sum+(n==null?0:[35,25,25,15][i]),0)
-  const score=max===100?round(available):null
+  const neutral=matched && fire.gear==='N' && max===75
+  const score=max===100 || neutral ? round(available) : null
   return {...row,ipr:null,iprScore:score,iprInfo:{parts,detail,available:round(available),max,matched,gear:fire?.gear}}
  })
- scored.sort((a,b)=>(b.iprScore??-1)-(a.iprScore??-1) ||
+ // Full-quarter ranks first, then comparable neutral totals, then missing records.
+ const tier=r=>r.iprScore===null?2:r.iprInfo.max===100?0:1
+ scored.sort((a,b)=>tier(a)-tier(b) || (b.iprScore??-1)-(a.iprScore??-1) ||
   (a.ticker<b.ticker?-1:a.ticker>b.ticker?1:0))
  return scored.map((row,i)=>({...row,ipr:row.iprScore===null?null:i+1}))
 }

@@ -37,11 +37,12 @@ export const fireWinnerUI = `<style>
   const labels=['MACHINE','Four Cylinders','FIRE','Business attractiveness']
   const maxima=[35,25,25,15]
   const lines=info.parts.map((p,i)=>labels[i]+'   '+(p==null?'Pending':Number(p.toFixed(3)))+' / '+maxima[i])
-  if(info.parts[2]==null)lines.push(info.matched?'FIRE is neutral or incomplete.':'No matching quarterly FIRE assessment.')
+  if(row.ipr!=null && info.max===75)lines[2]='FIRE   Neutral · excluded this quarter'
+  else if(info.parts[2]==null)lines.push(info.matched?'FIRE is neutral or incomplete.':'No matching quarterly FIRE assessment.')
   else lines[2]+='   '+info.gear
   lines.push('', 'Attractiveness breakdown')
   info.detail.forEach((p,i)=>lines.push(['Opportunity','Industry cycle','Expansion','Cross-selling','Optionality'][i]+'   '+(p??'Pending')+' / '+[4.5,3,3,3,1.5][i]))
-  lines.push('',row.iprScore==null?'Available points only. Rank pending.':'Ties are ordered by ticker.')
+  lines.push('',row.ipr!=null && info.max===75?'Ranked after complete scores, by available points out of 75.':row.iprScore==null?'Available points only. Rank pending.':'Ties are ordered by ticker.')
   return lines.join('\\n')
  }
  function render(...args){
@@ -52,7 +53,7 @@ export const fireWinnerUI = `<style>
   const total=bySymbol.size
   const badge=grid.querySelector('header h3 span')
   if(badge)badge.textContent=total
-  const summary='IPR 2.0 · '+count+' ranked · '+(total-count)+' pending'
+  const summary='IPR 2.0 · '+count+' ranked'+(total>count?' · '+(total-count)+' pending':'')
   document.getElementById('selection').textContent=summary
   const title=grid.querySelector('header h3')
   if(title){
@@ -70,9 +71,9 @@ export const fireWinnerUI = `<style>
    b.textContent=row.ipr??'—'
    const s=document.createElement('small')
    s.style.cssText='display:block;font:500 10px system-ui;white-space:nowrap'
-   s.textContent=row.iprScore==null?'Pending':row.iprScore.toFixed(2)
+   s.textContent=row.iprScore==null?'Pending':row.iprScore.toFixed(2)+(row.iprInfo.max===75?'/75':'')
    b.append(s)
-   const caption=row.ticker+' · IPR 2.0 · '+(row.ipr==null?'Pending':'#'+row.ipr)+' · '+row.iprInfo.available+' / '+row.iprInfo.max
+   const caption=row.ticker+' · IPR 2.0 · '+(row.ipr==null?'Pending':'#'+row.ipr)+' · ' +row.iprInfo.available.toFixed(2)+' / '+row.iprInfo.max
    b.title=caption+'\\n'+iprText(row)
    b.setAttribute('aria-label',caption)
    b.onclick=()=>{
