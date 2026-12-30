@@ -16,10 +16,10 @@ export function previewMoat(rows,review){
  if(rows?.length!==7||!rows.every(row=>Array.isArray(row)&&Number.isInteger(row[0])&&row[0]>=0&&row[0]<=5))
   throw Error('Expected seven MACHINE rows rated 0–5')
  const rating=moatRating(review)
- const current=machineTotal(rows)
+ const previous=machineTotal(rows,[10,10,15,20,15,10,20])
+ const current=machineTotal(rows,pilotWeights)
  if(rating===null)return {current,status:'Pending'}
  const revised=rows.map((row,i)=>i===2?[rating]:row)
- const weights=pilotWeights.map((w,i)=>i===2?20:w*80/(100-pilotWeights[2]))
- return {current,rating,status:['Absent','Unproven','Thin','Moderate','Strong','Durable'][rating],
-  revisedAtCurrentWeights:machineTotal(revised),previewAt20Percent:machineTotal(revised,weights)}
+ return {previous,current,rating,status:['Absent','Unproven','Thin','Moderate','Strong','Durable'][rating],
+  revisedAtCurrentWeights:machineTotal(revised)}
 }
