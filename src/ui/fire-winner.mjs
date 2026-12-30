@@ -39,7 +39,8 @@ export const fireWinnerUI = `<style>
  }
  function pilotLink(ticker,tile=false,interactive=false){
   ticker=canon(ticker)
-  const snapshot=snapshots[ticker]
+  const row=snapshots[ticker]
+  const snapshot=Object.hasOwn(icons,row?.gear)&&Array.isArray(row.scores)&&row.scores.length===3&&(row.total===null||Number.isInteger(row.total)&&row.total>=3&&row.total<=15)?row:null
   const link=document.createElement(tile||interactive?'a':'span')
   link.dataset.ticker=ticker
   const gear=snapshot?.gear||'N'
@@ -54,7 +55,7 @@ export const fireWinnerUI = `<style>
    description.textContent='FIRE ↗ '+gear+(snapshot?.total!=null?' · '+snapshot.total+'/15':'')
    const note=document.createElement('small')
    note.style.cssText='display:block;white-space:normal;line-height:1.35;overflow-wrap:anywhere'
-   note.textContent=[snapshot?.move,snapshot?.reason].filter(Boolean).join(' · ')
+   note.textContent=snapshot?.move==='Baseline'?'Baseline':[snapshot?.move,snapshot?.reason].filter(Boolean).join(' · ')
    description.append(note)
    link.style.cssText='height:auto;white-space:normal;gap:6px'
    link.firstChild.style.flexShrink='0'
@@ -119,7 +120,7 @@ export const fireWinnerUI = `<style>
   }
 
  }
- fetch('/fire/summary',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+ fetch('/fire/summary?model=FIRE-GEAR-1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
   snapshots=data||{}
   const tile=document.querySelector('#tiles .firePair [data-ticker]')
   if(tile&&assessed(tile.dataset.ticker))tile.replaceWith(pilotLink(tile.dataset.ticker,true))

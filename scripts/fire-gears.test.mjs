@@ -26,3 +26,11 @@ for(const p of ['DEMO','coverage','summary','DEMO/summary']){
 }
 assert.ok(fireWinnerUI.includes('gearLegend'))
 console.log('FIRE gears passed')
+
+assert.ok(fireWinnerUI.includes('/fire/summary?model=FIRE-GEAR-1'))
+const makeTile=new Function('snapshots','document','icons','labels','const canon=t=>t;'+fireWinnerUI.slice(fireWinnerUI.indexOf('function pilotLink'),fireWinnerUI.indexOf('function companyFire'))+';return pilotLink("TVSMOTOR")')
+const mock={createElement:()=>({dataset:{},setAttribute(){}})}
+const tile=v=>makeTile({TVSMOTOR:v},mock,{N:'neutral',G5:'five'},{N:'Neutral',G5:'Exceptional'})
+assert.equal(tile({total:70,state:'Warming up'}).innerHTML,'neutral')
+assert.ok(!tile({total:70}).title.includes('70/15'))
+assert.equal(tile({total:15,gear:'G5',scores:[5,5,5]}).innerHTML,'five')
