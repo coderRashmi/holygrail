@@ -22,7 +22,14 @@ export function strengthProjection(v, index, ranking){
 export async function strengthRead(app,request,bindings,db){
  const path=new URL(request.url).pathname
  if(request.method!=='GET'||!['/financial-strength','/lookup','/rankings'].includes(path))return app.fetch(request,bindings)
- const {results}=await db.prepare('SELECT ticker,period,inputs FROM financial_strength_v2 WHERE period=? ORDER BY ticker').bind('Q2 FY 2027').all()
+ let results
+ try {
+  const response=await db.prepare('SELECT ticker,period,inputs FROM financial_strength_v2 WHERE period=? ORDER BY ticker').bind('Q2 FY 2027').all()
+  results=response.results
+ }catch(error){
+  if(path!=='/financial-strength'&&/no such table: (?:main\.)?financial_strength_v2/i.test(String(error)))return app.fetch(request,bindings)
+  throw error
+ }
  const index=new Map(results.map(({ticker,period,inputs})=>[ticker,{...JSON.parse(inputs),period,ticker}]))
  if(path==='/financial-strength')return new Response(strengthPage([...index.values()].map(input=>({...compareStrength(input),input}))),{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'private,no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}})
  const bucket=bindings.BUCKET

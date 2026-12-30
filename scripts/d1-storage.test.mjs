@@ -10,7 +10,7 @@ import app from '../worker/index.js'
 
 // Real SQLite exercises the migration and the SQL operations used by D1.
 // This does not contact or write to the user's remote database.
-const migration=['0001_object_store.sql','0002_auth_sessions.sql'].map(name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')).join('\n')
+const migration=['0001_object_store.sql','0002_auth_sessions.sql','0004_financial_strength.sql'].map(name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')).join('\n')
 function fixture(){
  const sql=new DatabaseSync(':memory:')
  sql.exec(migration)
