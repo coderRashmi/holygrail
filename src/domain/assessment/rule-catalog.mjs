@@ -1,7 +1,7 @@
 export const pilotNames=['Mega Tailwinds & Trends','Action','Competitive Advantage','High ROCE','Improvements','New Initiatives','Execution']
-export const pilotMeaning=['Structural changes supporting demand','Market demand and supply, ownership changes and prudent management','What protects the business from competition','How efficiently the business earns on capital employed','Changes in cost, efficiency and financial performance','Products, markets and channels opening up','What management has delivered']
+export const pilotMeaning=['Structural changes supporting demand','Market demand and supply, ownership changes and prudent management','What protects profits, how durable is the moat and what could erode it?','How efficiently the business earns on capital employed','Changes in cost, efficiency and financial performance','Products, markets and channels opening up','What management has delivered']
 export const pilotCylinder=['Sales Growth','Operating Leverage','Margin Expansion','Debt Reduction']
-export const pilotWeights=[10,10,15,20,15,10,20]
+export const pilotWeights=[10,10,20,15,15,10,20]
 export const plugMeaning=[
 'Policy changes affect costs or demand.','A growing industry creates demand for the company’s offering.','Demand shifts towards organised businesses.',
 'Price strength attracts trading participation.','Demand rises for the company’s products.','Barriers make it harder for competitors to take sales.',
