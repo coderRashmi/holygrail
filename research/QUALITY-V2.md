@@ -45,7 +45,7 @@ Use existing ratings and weights. Explain why the evidence merits each score, in
 | --- | --- |
 | M — Mega Tailwinds | Connect a sector change to a named product, addressable demand, the company's ability to serve it and the revenue opportunity. |
 | A — Action | Follow the existing three-comment contract exactly. Explain market demand and supply, stage and volume, promoter and institutional changes, and sector-appropriate capital discipline. Keep the independent scores and approved rounding. |
-| C — Competitive Advantage | Test technology, patents, qualification time, customer relationships, switching costs, positioning and barriers against alternatives. Explain evidence of pricing or retention. |
+| C — Competitive Advantage | Identify the company-specific moat, test its durability against Porter’s Five Forces and name the earliest measurable sign of erosion. Apply the C rubric below. |
 | H — High ROCE | Compare historical returns, incremental profit on new capital, cash conversion and reinvestment economics. Apply approved banking equivalents where relevant. |
 | I — Improvements | Quantify efficiency, costs, mix, working capital and deterioration. Separate recurring changes from temporary benefits. |
 | N — New Initiatives | Name the product, project, geography, investment, commercial stage, next hurdle and expected timing. |
@@ -86,3 +86,19 @@ Three or more Live plugs indicate a strong research candidate subject to other i
 **Editorial sign-off.** Resolve preflight errors and review every warning. Check the source actually supports each claim. Reconcile segment sums, scope, units, status dates, stage, leverage, execution promises and actual versus planned capacity across affected sections. Resolve contradictions or disclose the uncertainty. Compare the calculated totals and four status counts against the preview. Reject repeated boilerplate, unexplained arithmetic, fragments, inflated certainty or missing milestones even when automated checks pass.
 
 **Presentation sign-off.** Preview the affected cards at narrow and desktop widths. Verify ₹, %, ampersands and punctuation render once as text. Expand evidence, follow citations and check long product names, focus order, wrapping, overflow, clipping and missing final sentences. Time a first reading. If a reviewer cannot name the business, drivers, principal risk and next test within ten minutes, shorten the overview and move detail into the relevant panels. Record the reviewer, date, scope, remaining evidence gaps and decision with the review. Do not publish unresolved material conflicts.
+
+## C — Is the moat real and can it last?
+
+Apply only for a fresh C review. Keep existing reports and writing-only revisions intact. Use the existing C row, source IDs and evidence length limits. Do not alter Spark Plugs C1–C3, FIRE, portfolio columns or ranking rules.
+
+Start with the relevant business segment. Reuse a dated industry assessment where appropriate. Test all five pressures for this company. Can an entrant qualify easily? Can rivals undercut it? Can customers switch or dictate prices? Can a supplier capture the margin? Can an alternative make the product unnecessary? Document the strongest threat and evidence for how the company responds. A growing market or high returns alone do not prove protection.
+
+Give 0–2 for existence. Zero means evidence shows no defensible advantage. One means a specific mechanism is documented but its benefit remains limited or unproven. Two requires a measured benefit against a relevant peer or credible alternative, such as retention, realised pricing or unit cost. Only a proven advantage can earn the three durability points. Award one each for:
+
+- Persistence across at least three comparable years or a full relevant cycle.
+- A documented barrier to copying or switching, with a concrete cost, time or structural constraint.
+- Demonstrated resilience to the most material competitive pressure. Withhold this point for unresolved deterioration or an untested response.
+
+A missing core assessment stays pending. Never convert missing evidence to zero. Keep the moat rating distinct from the quality of disclosure. Map 0 to absent, 1 to unproven, 2 to thin, 3 to moderate, 4 to strong and 5 to durable. State which protection breaks first. Review annually and on material contract loss, substitution, supplier disruption, price competition or new entry.
+
+Within the current three or four evidence points, lead with the verdict and proof, then explain durability and the strongest contrary evidence. End with a measurable erosion trigger, comparison period and next review date. Cite dated primary evidence. Reuse the scoped MACHINE dimension workflow. The optional local preview in scripts/moat-preview.mjs compares today's weights with C at 20% and all other dimensions scaled proportionately. It cannot write reports or change production weights.
