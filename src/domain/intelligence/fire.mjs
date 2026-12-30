@@ -32,15 +32,15 @@ export function fireCompute(input){
  const grossReturn=100*ratio(delta,d.gross-a.gross)
  const reinvest=100*ratio(capital,b.nopat+c.nopat+d.nopat)
  const implied=roiic*reinvest/100
- const ttm=[fy,h1,oldH1].every(ok)?fy+h1-oldH1:NaN
+ const ttm=input.footprint?h1:[fy,h1,oldH1].every(ok)?fy+h1-oldH1:NaN
  const pace=change(h1,oldH1)/200
  const runway=pace>0?Math.max(0,Math.log(ratio(capacity,ttm))/Math.log1p(pace)):NaN
- const units3=ok(capacity)&&capacity>0?Math.min(capacity,ttm*(1+pace)**3):NaN
+ const units3=ok(capacity)&&capacity>0&&pace>0?Math.min(capacity,ttm*(1+pace)**3):NaN
  const eps3=ok(eps)?eps*ratio(units3,ttm):NaN
  const cagr=(end,start)=>100*(Math.cbrt(ratio(end,start))-1)
  const priceReturn=cagr(eps3*30,price)
  const per=q=>1e7*ratio(q[2],q[0])
- const unitGrowth=change(per(now),per(prev))
+ const unitGrowth=ok(input.unitRate)?100*(ratio(ratio(now[2],prev[2]),1+input.unitRate/100)-1):change(per(now),per(prev))
  const margin=100*ratio(now[2],now[1])
  const incremental=[now[1],prev[1],now[2],prev[2]].every(ok)?100*ratio(now[2]-prev[2],now[1]-prev[1]):NaN
  const leverage=ratio(incremental,100*ratio(prev[2],prev[1]))
@@ -65,4 +65,28 @@ export function fireCompute(input){
  ]
  const scores=rows.map(rs=>rs.some(m=>m.pts===null)?null:rs.reduce((n,m)=>n+m.pts,0))
  return {input,hist,rows,scores,capital,roiic,grossReturn,reinvest,implied,ttm,pace,runway,units3,eps3,priceReturn,unitGrowth,incremental,leverage,...fireStatus(scores)}
+}
+
+// Sector-specific unit evidence is supplied with each dated observation.
+// Only a verified denominator supports per-unit growth. Never prorate points.
+export function coverageModel(input){
+ if(input.bank)return {input,state:'Unverified',total:null,scores:[null,null,null,null],rows:[],count:0,earned:0,available:0,gaps:['Banking requires a separate ROE, regulatory capital and risk-adjusted lending rubric.']}
+ const m=fireCompute({...input,volume:input.footprint?[null,...input.footprint]:[null,null,null,null]})
+ const gaps=[]
+ const [f,i,r,e]=m.rows
+ if(input.footprint){
+  f[0].formula='Assume half the annual growth in the September footprint, a constant earnings contribution per unit and no expansion beyond the stated plan.'
+  f[1].formula='Log(planned units / current units) divided by log(1 + assumed growth). A supply scenario, not demand visibility.'
+ }
+ if(!input.footprint)gaps.push('F · '+input.forward)
+ if(!Number.isFinite(input.eps))gaps.push('F · Comparable trailing EPS unavailable.')
+ if(i[0].pts===null)gaps.push('I · '+(Number.isFinite(m.capital)&&m.capital<=0?'Lagged capital increase is not positive.':'Missing comparable FY22–25 operating capital or FY23–26 NOPAT.'))
+ if(i[1].pts===null&&i[0].pts!==null)gaps.push('I · Reinvestment denominator unavailable or non-positive.')
+ if(m.scores[2]===null)gaps.push('R · '+r.filter(a=>a.pts===null).map(a=>a.name).join(', ')+' unavailable. Check average capital, turnover and cash cycle.')
+ e[0].formula='Operating EBITDA / operating revenue for the selected reporting scope.'
+ e[1].formula='Year-on-year growth of operating EBITDA divided by the reported unit count in each period.'
+ if(e[1].pts===null)gaps.push('E · '+input.missing)
+ if(e[2].pts===null)gaps.push('E · No positive comparable revenue increase or prior margin for operating leverage.')
+ const verified=m.rows.flat().filter(a=>a.pts!==null)
+ return {...m,gaps,count:verified.length,earned:verified.reduce((n,a)=>n+a.pts,0),available:verified.reduce((n,a)=>n+a.max,0)}
 }

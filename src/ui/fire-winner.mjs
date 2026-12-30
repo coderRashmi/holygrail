@@ -22,9 +22,10 @@ export const fireWinnerUI = `<style>
  if(typeof renderWinners!=='function'||typeof applyWinnerSort!=='function')return
  const render=renderWinners,sort=applyWinnerSort
  let snapshots={}
- const pilots=['TVSMOTOR','EICHERMOT']
+ const canon=t=>t==='GVT&D'?'GVTD':t
+ const assessed=t=>Object.hasOwn(snapshots,canon(t))||['TVSMOTOR','EICHERMOT'].includes(t)
  const order={'Ignited':0,'Warming up':1,'Off':2}
- const rank=row=>order[snapshots[row.ticker]?.state]
+ const rank=row=>order[snapshots[canon(row.ticker)]?.state]
  applyWinnerSort=function(rows,options){
   if(options.col!=='fire')return sort(rows,options)
   return rows.slice().sort((a,b)=>{
@@ -35,13 +36,14 @@ export const fireWinnerUI = `<style>
   })
  }
  function pilotLink(ticker,tile=false,interactive=false){
+  ticker=canon(ticker)
   const snapshot=snapshots[ticker]
   const link=document.createElement(tile||interactive?'a':'span')
   link.dataset.ticker=ticker
   const state=snapshot?.state||'Unverified'
   const rated=Number.isFinite(snapshot?.total)&&order[state]!=null
   if(tile||interactive)link.href='/fire/'+ticker
-  link.title=ticker+' FIRE · '+state+(rated?' · '+snapshot.total+'/100':'')
+  link.title=ticker+' FIRE · '+state+(rated?' · '+snapshot.total+'/100'+(snapshot.scenario?' · expansion scenario':''):(snapshot?.count!=null?' · '+snapshot.count+'/12 measures':''))
   link.setAttribute('aria-label',link.title)
   const dot=document.createElement('b')
   dot.textContent=rated?'●':'○'
@@ -62,10 +64,11 @@ export const fireWinnerUI = `<style>
   rank.replaceWith(pair)
   pair.append(rank)
   const ticker=String(a?.ticker||query).toUpperCase()
-  if(pilots.includes(ticker))pair.append(pilotLink(ticker,true))
+  if(assessed(ticker))pair.append(pilotLink(ticker,true))
   else{
    const empty=document.createElement('div')
    empty.className='ptile'
+   empty.dataset.ticker=ticker
    empty.innerHTML='<span>FIRE</span><small>Unverified</small>'
    pair.append(empty)
   }
@@ -78,7 +81,7 @@ export const fireWinnerUI = `<style>
  function sectorFire(){
   for(const rank of document.querySelectorAll('#cards td a[href*="company="][href*="view=business"]')){
    const ticker=new URL(rank.href).searchParams.get('company')
-   if(!pilots.includes(ticker)||rank.closest('.winGrid')||rank.parentElement.querySelector('.fireDot'))continue
+   if(!assessed(ticker)||rank.closest('.winGrid')||rank.parentElement.querySelector('.fireDot'))continue
    rank.after(pilotLink(ticker,false,true))
   }
  }
@@ -104,7 +107,7 @@ export const fireWinnerUI = `<style>
    const cell=row.insertCell(7)
    cell.dataset.label='FIRE'
    const ticker=row.cells[1].querySelector('a')?.textContent.trim()
-   if(pilots.includes(ticker))cell.append(pilotLink(ticker))
+   if(assessed(ticker))cell.append(pilotLink(ticker))
    else {cell.textContent='—';cell.title='No FIRE assessment'}
   }
   if(!buildGrowthPortfolio().some(r=>r.ticker==='TVSMOTOR')){
@@ -117,10 +120,11 @@ export const fireWinnerUI = `<style>
  }
  fetch('/fire/summary',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
   snapshots=data||{}
-  const tile=document.querySelector('#tiles .firePair a')
-  if(tile)tile.replaceWith(pilotLink(tile.dataset.ticker,true))
+  const tile=document.querySelector('#tiles .firePair [data-ticker]')
+  if(tile&&assessed(tile.dataset.ticker))tile.replaceWith(pilotLink(tile.dataset.ticker,true))
   for(const dot of document.querySelectorAll('#cards .fireDot'))dot.replaceWith(pilotLink(dot.dataset.ticker,false,dot.tagName==='A'))
   if(document.querySelector('#cards .winGrid'))showRanks()
+  else if(!start)sectorFire()
  }).catch(()=>{})
 })()
 </script>`
