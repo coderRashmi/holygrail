@@ -1,3 +1,4 @@
+import {rankFundamentals} from '../domain/intelligence/ipr2.mjs'
 import {gearIcons,gearLabels,gearLegend} from './gear-icons.mjs'
 // Staging-only enhancement, isolated from the managed Site bundle.
 export const fireWinnerUI = `<style>
@@ -21,8 +22,76 @@ export const fireWinnerUI = `<style>
 <script>
 ;(()=>{
  if(typeof renderWinners!=='function'||typeof applyWinnerSort!=='function')return
- const render=renderWinners,sort=applyWinnerSort
+ const baseRender=renderWinners,sort=applyWinnerSort
  let snapshots={}
+ const computeIPR=${rankFundamentals.toString()}
+ const roster=buildGrowthPortfolio
+ let bySymbol=new Map()
+ buildGrowthPortfolio=function(){
+  const ranked=computeIPR(roster(),snapshots)
+  bySymbol=new Map(ranked.map(r=>[r.bseOnly?r.company:r.ticker,r]))
+  return ranked
+ }
+ function iprText(row){
+  const info=row.iprInfo
+  const labels=['MACHINE','Four Cylinders','FIRE','Business attractiveness']
+  const maxima=[35,25,25,15]
+  const lines=info.parts.map((p,i)=>labels[i]+'   '+(p==null?'Pending':Number(p.toFixed(3)))+' / '+maxima[i])
+  if(info.parts[2]==null)lines.push(info.matched?'FIRE is neutral or incomplete.':'No matching quarterly FIRE assessment.')
+  else lines[2]+='   '+info.gear
+  lines.push('', 'Attractiveness breakdown')
+  info.detail.forEach((p,i)=>lines.push(['Opportunity','Industry cycle','Expansion','Cross-selling','Optionality'][i]+'   '+(p??'Pending')+' / '+[4.5,3,3,3,1.5][i]))
+  lines.push('',row.iprScore==null?'Available points only. Rank pending.':'Ties are ordered by ticker.')
+  return lines.join('\\n')
+ }
+ function render(...args){
+  baseRender(...args)
+  const grid=document.querySelector('#cards .winGrid')
+  if(!grid)return
+  const count=Array.from(bySymbol.values()).filter(r=>r.ipr!=null).length
+  const total=bySymbol.size
+  const badge=grid.querySelector('header h3 span')
+  if(badge)badge.textContent=total
+  const summary='IPR 2.0 · '+count+' ranked · '+(total-count)+' pending'
+  document.getElementById('selection').textContent=summary
+  const title=grid.querySelector('header h3')
+  if(title){
+   const label=document.createElement('small')
+   label.style.cssText='font:500 12px system-ui;margin-left:12px;color:inherit'
+   label.textContent=summary
+   title.append(label)
+  }
+  for(const tr of grid.querySelectorAll('tbody tr')){
+   const row=bySymbol.get(tr.cells[1]?.querySelector('a')?.textContent.trim())
+   if(!row)continue
+   const b=document.createElement('button')
+   b.type='button'
+   b.style.cssText='display:block;width:100%;background:none;color:inherit;border:0;padding:2px 0;font:inherit;cursor:pointer;min-width:0'
+   b.textContent=row.ipr??'—'
+   const s=document.createElement('small')
+   s.style.cssText='display:block;font:500 10px system-ui;white-space:nowrap'
+   s.textContent=row.iprScore==null?'Pending':row.iprScore.toFixed(2)
+   b.append(s)
+   const caption=row.ticker+' · IPR 2.0 · '+(row.ipr==null?'Pending':'#'+row.ipr)+' · '+row.iprInfo.available+' / '+row.iprInfo.max
+   b.title=caption+'\\n'+iprText(row)
+   b.setAttribute('aria-label',caption)
+   b.onclick=()=>{
+    const dialog=document.createElement('dialog')
+    dialog.style.cssText='background:white;color:#173748;border:1px solid #bdd2da;border-radius:16px;padding:24px;max-width:min(420px,90vw);box-sizing:border-box'
+    const heading=document.createElement('strong'),body=document.createElement('p'),close=document.createElement('button')
+    heading.textContent=caption
+    body.style.cssText='white-space:pre-line;font:14px/1.65 system-ui'
+    body.textContent=(row.iprPeriod||'')+'\\n'+iprText(row)
+    close.textContent='Close'
+    close.onclick=()=>dialog.close()
+    dialog.onclose=()=>dialog.remove()
+    dialog.append(heading,body,close)
+    document.body.append(dialog)
+    dialog.showModal()
+   }
+   tr.cells[0].replaceChildren(b)
+  }
+ }
  const icons=${JSON.stringify(gearIcons)},labels=${JSON.stringify(gearLabels)},legend=${JSON.stringify(gearLegend)}
  const canon=t=>t==='GVT&D'?'GVTD':t
  const assessed=t=>Object.hasOwn(snapshots,canon(t))
