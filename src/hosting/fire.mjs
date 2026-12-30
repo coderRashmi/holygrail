@@ -1,3 +1,27 @@
+import {gearModel,gearSeries} from '../domain/intelligence/fire-gears.mjs'
+import {gearPage,gearReport} from '../ui/gear-page.mjs'
+
+async function serveGears(db,ticker,report,summary){
+ const statement='SELECT ticker,period_end,inputs FROM fire_snapshots WHERE model=?'+(ticker?' AND ticker=?':'')+' ORDER BY period_end DESC'
+ const {results}=await db.prepare(statement).bind(gearModel,...(ticker?[ticker]:[])).all()
+ if(!results.length)return null
+ const latest=results[0].period_end,groups=Object.create(null)
+ for(const row of results){
+  if(ticker&&row.ticker!==ticker)continue
+  if(!ticker&&row.period_end!==latest&&!groups[row.ticker])continue
+  ;(groups[row.ticker]??=[]).push(JSON.parse(row.inputs))
+ }
+ const series=Object.fromEntries(Object.entries(groups).map(([t,h])=>[t,gearSeries(h)]))
+ if(ticker&&!Object.hasOwn(series,ticker))return new Response('No FIRE snapshot',{status:404})
+ if(report)return fireDocument(gearReport(series))
+ if(!summary)return fireDocument(gearPage(series[ticker]))
+ const data={}
+ for(const [key,[m]] of Object.entries(series)){
+  const {gear,total,move,reason,scores}=m
+  data[key]={gear,total,move,reason,scores,period:m.x.period}
+ }
+ return Response.json(ticker?data[ticker]:data,{headers:{'Cache-Control':'private, no-store'}})
+}
 import { strengthRead } from './financial-strength.mjs'
 import { strengthUI } from '../ui/financial-strength.mjs'
 import {coveragePage,coverageReport} from '../ui/fire-coverage.mjs'
@@ -13,6 +37,10 @@ export async function fireFetch(app,request,bindings,db) {
  const all=path==='/fire/summary'
  const report=path==='/fire/coverage'
  const detail=/^\/fire\/[A-Z0-9]+(?:\/summary)?$/.test(path)&&!symbols.includes(ticker)
+ if(request.method==='GET'&&(report||all||/^\/fire\/[A-Z0-9]+(?:\/summary)?$/.test(path))){
+  const response=await serveGears(db,report||all?null:ticker,report,all||path.endsWith('/summary'))
+  if(response)return response
+ }
  const extra={}
  if(all||report||detail){
   if(request.method!=='GET')return new Response(null,{status:405})
