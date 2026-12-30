@@ -33,7 +33,18 @@ export function strengthPage(rows){
  ${rows.map(c=>'<details id="'+c4esc(c.input.ticker)+'" open><summary>'+c4esc(c.input.ticker)+' · '+c.old+' → '+c.current+'</summary>'+strengthCard(c)+'</details>').join('')}</html>`
 }
 export function strengthUI(){
- return '<script>('+function(){
+ return `<script>(function(){
+  if(typeof renderWinners==='function'){
+   const renderBefore=renderWinners
+   renderWinners=function(...args){
+    renderBefore(...args)
+    const scores=new Map(buildGrowthPortfolio().map(row=>[row.ticker,row.four]))
+    for(const tr of document.querySelectorAll('.winGrid tbody tr')){
+     const four=scores.get(tr.cells[1]?.querySelector('a')?.textContent.trim())
+     if(Number.isFinite(four)&&tr.cells[4]&&Math.round(four*10)!==four*10)tr.cells[4].textContent=four.toFixed(2)
+    }
+   }
+  }
   if(typeof pilotDisplay!=='function')return
   const prior=pilotDisplay
   pilotDisplay=function(...args){
@@ -45,5 +56,5 @@ export function strengthUI(){
    const card=document.querySelectorAll('#panel article.cyl')[3]
    if(card)card.innerHTML=change.card
   }
- }.toString()+')()</script>'
+ })()</script>`
 }
