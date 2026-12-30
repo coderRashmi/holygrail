@@ -43,5 +43,5 @@ function statsV1(v){
 function summaryV1(v,key,stamp){
  v=exchangeGrouping(v)
  const {machine,four,counts,total}=statsV1(v),ticker=normalize(v.ticker)
- return {metrics:v.metrics,format:standard,company:v.company,name:normalize(v.company),ticker,key:key||ticker,symbol:v.ticker,stamp,date:v.date,sector:isAutoComponent(v.bucket)?0:sectors.indexOf(v.sector),bucket:v.bucket,bike:twoWheeler(ticker),score:[four,machine,null,counts[0]],businessRank:total,weekly:v.weekly,quarterCap:v.quarterCap,counts,complete:true}
+ return {metrics:v.metrics,format:standard,company:v.company,name:normalize(v.company),ticker,key:key||ticker,symbol:v.ticker,stamp,date:v.date,sector:isAutoComponent(v.bucket)?0:sectors.indexOf(v.sector),bucket:v.bucket,bike:twoWheeler(ticker),score:[four,machine,null,counts[0]],businessRank:total,iprPeriod:v.period,iprChoices:[4,2,9,12,13].map(i=>v.business?.[i]?.[0]??null),weekly:v.weekly,quarterCap:v.quarterCap,counts,complete:true}
 }
