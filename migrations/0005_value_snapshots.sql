@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS value_snapshots ( ticker TEXT NOT NULL, as_of TEXT NOT NULL, period_end TEXT NOT NULL, model TEXT NOT NULL, inputs TEXT NOT NULL CHECK(json_valid(inputs)), PRIMARY KEY(model,as_of,ticker) );
