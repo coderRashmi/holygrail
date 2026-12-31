@@ -175,23 +175,23 @@ test('T07: Growth stage gate — machine>=6 AND cyl>=6 AND stage=S1 → eligible
 
 // ─── T08: TurnaroundCandidate — machine<6, cyl>=6 ────────────────────────────
 
-test('T08: TurnaroundCandidate — machine<6 AND cyl>=6 AND stage=S2 → TurnaroundCandidate, not eligible', () => {
+test('T08: TurnaroundCandidate — machine<6 AND cyl>=6 AND stage=S2 → TurnaroundCandidate, eligible', () => {
   // machineRating=2 → machine=4 (<6); cylA=4,cylB=4 → cyl=8 (>=6)
   const rec = makeRecord({ machineRating: 2, cylA: 4, cylB: 4, stage: 'S2' })
   const result = classifyFromRecord(rec)
   assert.equal(result.bucket, 'TurnaroundCandidate', `expected TurnaroundCandidate, got ${result.bucket}`)
-  assert.equal(result.winnerPortfolioEligible, false)
-  assert.equal(result.reason, 'TURNAROUND_CANDIDATE_PENDING')
+  assert.equal(result.winnerPortfolioEligible, true)
+  assert.equal(result.reason, 'TURNAROUND_CANDIDATE')
 })
 
 // ─── T09: TurnaroundCandidate — both scores <6 ───────────────────────────────
 
-test('T09: TurnaroundCandidate — machine<6 AND cyl<6 AND stage=S2 → TurnaroundCandidate, not eligible', () => {
+test('T09: TurnaroundCandidate — machine<6 AND cyl<6 AND stage=S2 → TurnaroundCandidate, eligible', () => {
   // machineRating=2 → machine=4 (<6); cylA=2,cylB=2 → cyl=4 (<6)
   const rec = makeRecord({ machineRating: 2, cylA: 2, cylB: 2, stage: 'S2' })
   const result = classifyFromRecord(rec)
   assert.equal(result.bucket, 'TurnaroundCandidate', `expected TurnaroundCandidate, got ${result.bucket}`)
-  assert.equal(result.winnerPortfolioEligible, false)
+  assert.equal(result.winnerPortfolioEligible, true)
 })
 
 // ─── T10: Missing machine array → Excluded ───────────────────────────────────
@@ -285,3 +285,9 @@ if (fail === 0) {
   console.error(`${fail} test(s) FAILED out of ${pass + fail}`)
   process.exit(1)
 }
+
+test('S2 with only Four Cylinders below six remains eligible',()=>{
+ const r=makeRecord({machineRating:4,cylA:2,cylB:2,stage:'S2'})
+ assert.equal(classifyFromRecord(r).winnerPortfolioEligible,true)
+ assert.equal(classifyFromRecord(r,{stage:'S3'}).winnerPortfolioEligible,false)
+})

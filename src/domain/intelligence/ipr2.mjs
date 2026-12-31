@@ -1,4 +1,4 @@
-// Self-contained for the staging client. Only the roster comes from the legacy selector.
+// Self-contained for the staging client. Membership uses weekly Stage 2 and measured fundamentals.
 export function rankFundamentals(rows, snapshots) {
  const points = {G1:6.25,G2:12.5,G3:17.5,G4:21.25,G5:25,R:0}
  const scale = [[4.5,3,1.5],[1.5,3],[3,2,1,0],[3,0,1.5],[1.5,0]]
