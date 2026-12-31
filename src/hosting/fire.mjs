@@ -1,3 +1,5 @@
+import {serveValue} from './value.mjs'
+import {valueUI} from '../ui/value-winner.mjs'
 import {gearModel,gearSeries} from '../domain/intelligence/fire-gears.mjs'
 import {gearPage,gearReport} from '../ui/gear-page.mjs'
 
@@ -74,10 +76,11 @@ export async function fireFetch(app,request,bindings,db) {
   if(!all&&!results[ticker])return new Response('Snapshot unavailable',{status:404})
   return Response.json(all?results:results[ticker],{headers:{'Cache-Control':'no-store'}})
  }
+ if(path.startsWith('/value/'))return serveValue(request,db)
  const response=await strengthRead(app,request,bindings,db)
  if(path!=='/'||request.method!=='GET'||!response.ok||!response.headers.get('content-type')?.includes('text/html'))return response
  const html=await response.text()
- return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+strengthUI()+'</html>'),{headers:response.headers})
+ return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+strengthUI()+valueUI+'</html>'),{headers:response.headers})
 }
 
 function fireDocument(html){
