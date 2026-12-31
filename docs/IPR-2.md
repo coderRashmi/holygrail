@@ -1,6 +1,6 @@
 # Winner Portfolio · IPR 2.0
 
-The Dhanvantari staging Worker ranks the existing eligible roster before search or filtering. The legacy selector still determines membership. Its IPS and sequence are discarded for the new order. Spark Plugs, Pulse, valuation, the full Business Rank and the technical stage do not contribute points.
+The Dhanvantari staging Worker ranks the existing eligible roster before search or filtering. Use the displayed weekly stage after overlays. Include S2 with measured MACHINE and Four Cylinders regardless of score, including zero. Records lacking these measurements stay in the universe. No separate Neutral reserve. The legacy IPS and sequence are discarded for the new order. Spark Plugs, Pulse, valuation, the full Business Rank and the technical stage do not contribute points.
 
 - MACHINE out of ten × 3.5 and Four Cylinders out of ten × 2.5 use the existing assessment including the financial strength adjustment.
 - FIRE uses the approved 20-point ladder multiplied by 1.25. G1 through G5 earn 6.25, 12.5, 17.5, 21.25 and 25. Confirmed R earns zero. An explicit N for the matching quarter ranks after all complete scores. These companies are ordered by available points out of 75 with no extrapolation. When FIRE has a scored gear again, the company automatically rejoins the 100-point group.

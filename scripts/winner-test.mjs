@@ -18,10 +18,10 @@ const growthRows=Array.from({length:5},(_,i)=>({
 }))
 const nonEligibleRows=Array.from({length:3},(_,i)=>({
  complete:true,ticker:'T'+i,company:'Turn '+i,sector:i%5,key:'T'+i,
- bucket:'Industry '+(i%3),weekly:{stage:'S2'},
+ bucket:'Industry '+(i%3),weekly:{stage:'S1'},
  score:[4.0,4.0,null,0],businessRank:200+i,quarterCap:['Large','Mid','Small'][i%3],
  spark:{key:'T'+i,counts:[0,0,0],neutral:21},
- intel:{winnerPortfolioEligible:false,ips:1.0,reason:'TURNAROUND_CANDIDATE_PENDING',machineScore:4.0,cylinderScore:4.0},
+ intel:{winnerPortfolioEligible:false,ips:1.0,reason:'TURNAROUND_CANDIDATE',machineScore:4.0,cylinderScore:4.0},
 }))
 
 // Test 1: Single portfolio renders table — no tabs, Winner Portfolio header, IPR column present
@@ -33,7 +33,7 @@ assert.ok(html.includes('<td>1</td>'),'IPR 1 must appear in ranked table')
 assert.ok(!html.includes('winScore'),'old winScore elements must not appear')
 assert.ok(!html.includes('winPending'),'no pending message in single portfolio')
 
-// Test 2: buildGrowthPortfolio only includes winnerPortfolioEligible rows
+// Test 2: buildGrowthPortfolio excludes non-S2 rows
 const htmlGrowthOnly=ctx.render(growthRows)
 assert.ok(htmlGrowthOnly.includes('Winner Portfolio'),'Winner Portfolio present for eligible rows')
 const htmlNonEligible=ctx.render(nonEligibleRows)
@@ -121,8 +121,8 @@ const makeSummaryRow=(i,machineScore=8.0,fourScore=8.0,stage='S2')=>({
  businessRank:150+i,quarterCap:['Large','Mid','Small'][i%3],complete:true,
  spark:{key:'S'+i,counts:[2,1,0],neutral:18},
  intel:{
-  winnerPortfolioEligible:machineScore>=6&&fourScore>=6&&stage==='S2',
-  ips:8.0,reason:machineScore>=6&&fourScore>=6?'GROWTH':'TURNAROUND_CANDIDATE_PENDING',
+  winnerPortfolioEligible:stage==='S2',
+  ips:8.0,reason:machineScore>=6&&fourScore>=6?'GROWTH':'TURNAROUND_CANDIDATE',
   machineScore,cylinderScore:fourScore,
  },
 })
@@ -140,10 +140,20 @@ const html13=ctx.render(growthRows)
 assert.ok(html13.includes('Winner Portfolio'),'section header must say Winner Portfolio')
 assert.ok(!html13.includes('Growth Portfolio'),'Growth Portfolio label must be removed from section header')
 
-// Test 14: Projection rows with low scores (intel.winnerPortfolioEligible:false) produce empty state.
+// Test 14: Stage 2 includes weak scores, even with a stale classifier flag.
 const lowScoreRows=Array.from({length:2},(_,i)=>makeSummaryRow(i,4.0,4.0,'S2'))
 const html14=ctx.render(lowScoreRows)
-assert.ok(html14.includes('No eligible companies'),'projection rows with winnerPortfolioEligible:false produce empty state')
+assert.ok(!html14.includes('No eligible companies'))
+for(const [m,c] of [[4,8],[8,4],[0,0]]) {
+ const a=makeSummaryRow(1,m,c,'S2')
+ a.intel.winnerPortfolioEligible=false
+ assert.ok(ctx.render([a]).includes('>S1<'))
+ a.intel.winnerPortfolioEligible=true
+ for(const stage of ['S1','S3','S4',null]){
+  a.weekly={stage}
+  assert.ok(ctx.render([a]).includes('No eligible companies'))
+ }
+}
 
 // --- Layout regression tests (T15–T20) — Portfolio Universe reuse (PM comment 8006340693) ---
 

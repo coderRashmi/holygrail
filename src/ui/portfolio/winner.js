@@ -78,7 +78,7 @@ function buildGrowthPortfolio() {
  const result = []
  for (const r of savedRows) {
   const intel = r.intel || {}
-  if (!intel.winnerPortfolioEligible) continue
+  if (snapshot(r)?.stage !== 'S2' || !Number.isFinite(intel.machineScore) || !Number.isFinite(intel.cylinderScore)) continue
   result.push({
    ...r,
    ticker: (r.research && r.research.ticker) || r.ticker || '',
