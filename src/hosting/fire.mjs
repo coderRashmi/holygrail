@@ -79,7 +79,20 @@ export async function fireFetch(app,request,bindings,db) {
  if(path.startsWith('/value/'))return serveValue(request,db)
  const response=await strengthRead(app,request,bindings,db)
  if(path!=='/'||request.method!=='GET'||!response.ok||!response.headers.get('content-type')?.includes('text/html'))return response
- const html=await response.text()
+ const publishedPulse={}
+ if(bindings.stagingActionAliases){
+  const {results}=await db.prepare("SELECT key,body FROM storage_objects WHERE key GLOB ?").bind('pulse/owner/*.json').all()
+  for(const record of results){
+   const doc=JSON.parse(record.body)
+   if(doc?.model!=='pulse-2'||!/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)20\d\d$/.test(doc.month)||record.key!=='pulse/owner/'+doc.month+'.json')continue
+   const signals={}
+   for(const [ticker,row] of Object.entries(doc.signals||{})){
+    if(/^[A-Z0-9&._-]{1,30}$/.test(ticker)&&['Add','Hold','Exit'].includes(row?.status)&&['A','B','C','X','Y','Z'].includes(row.letter)&&typeof row.green==='boolean')signals[ticker]={status:row.status}
+   }
+   if(Object.keys(signals).length)publishedPulse[doc.month]=signals
+  }
+ }
+ const html=(await response.text()).replace(/<\/html>\s*$/i,()=>'<script>if(typeof monthlySignals!=="undefined")Object.assign(monthlySignals,'+JSON.stringify(publishedPulse)+')</script></html>')
  return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+strengthUI()+valueUI+'</html>'),{headers:response.headers})
 }
 

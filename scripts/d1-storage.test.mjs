@@ -245,8 +245,11 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   }}
   await f.store.put('pulse/owner/dec2026.json',JSON.stringify(published))
   await f.store.put('pulse/other/jan2027.json',JSON.stringify({...published,month:'jan2027'}))
+  const landing=await worker.fetch(new Request(origin+'/',{headers:{cookie:session}}),env)
+  assert.equal(landing.status,200)
+  const assignment=(await landing.text()).match(/Object.assign\(monthlySignals,(.*?)\)<\/script>/)
+  assert.deepEqual(JSON.parse(assignment[1]),{dec2026:{EXAMPLE:{status:'Hold'}}})
   const rankings=await worker.fetch(new Request(origin+'/rankings',{headers:{cookie:session}}),env)
-  assert.deepEqual((await rankings.clone().json()).pulse,{dec2026:{EXAMPLE:{status:'Hold'}}})
   assert.equal(rankings.status,200)
   assert.equal((await rankings.json()).rows[0].ticker,'EXAMPLE')
   assert.equal(await f.store.get('attacker/EXAMPLE.json'),null)

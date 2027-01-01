@@ -32,7 +32,7 @@ Set PULSE_DATA to a directory of point-in-time inputs. Use `npm run pulse -- 202
 
 ## Staging publication after chart review
 
-The local runner stays read-only. For independently reviewed monthly charts, use `node scripts/pulse-publish-sql.mjs reviewed.json` to generate insert-only SQL for the staging D1 console. Keep inputs and SQL outside Git. The reader serves the published month through authenticated rankings. The legacy red Exit label means exit review in this trial.
+The local runner stays read-only. For independently reviewed monthly charts, use `node scripts/pulse-publish-sql.mjs reviewed.json` to generate insert-only SQL for the staging D1 console. Keep inputs and SQL outside Git. The reader serves the published month within the authenticated staging page. The legacy red Exit label means exit review in this trial.
 
 Example input format with illustrative data
 
