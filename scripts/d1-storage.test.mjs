@@ -239,7 +239,14 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert.deepEqual(await (await f.store.get('owner/EXAMPLEMANUFACTURING.json')).json(),after)
   assert.equal((await f.store.list({prefix:'review-history/owner/EXAMPLE/'})).objects.length,1)
   assert((await call('update_machine_dimension',patch)).isError)
+  const published={month:'dec2026',model:'pulse-2',signals:{
+    EXAMPLE:{status:'Hold',letter:'X',green:true},
+    ESTIMATE:{status:'Exit'},BAD:{status:'Other',letter:'B',green:false}
+  }}
+  await f.store.put('pulse/owner/dec2026.json',JSON.stringify(published))
+  await f.store.put('pulse/other/jan2027.json',JSON.stringify({...published,month:'jan2027'}))
   const rankings=await worker.fetch(new Request(origin+'/rankings',{headers:{cookie:session}}),env)
+  assert.deepEqual((await rankings.clone().json()).pulse,{dec2026:{EXAMPLE:{status:'Hold'}}})
   assert.equal(rankings.status,200)
   assert.equal((await rankings.json()).rows[0].ticker,'EXAMPLE')
   assert.equal(await f.store.get('attacker/EXAMPLE.json'),null)

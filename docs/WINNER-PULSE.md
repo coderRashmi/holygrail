@@ -29,3 +29,13 @@ YYYY-MM-outcomes.json shows cumulative stock and Nifty percentage returns and sp
 ## Offline replay
 
 Set PULSE_DATA to a directory of point-in-time inputs. Use `npm run pulse -- 2026-12` in chronological order. Default output is ~/.dhanvantari-replay. Each YYYY-MM.json is an array like `[{"ticker":"EXAMPLE","symbol":"NSE:EXAMPLE"}]`. Include letters.json and one file per encoded quote symbol such as EXAMPLE.NS.json and %5ENSEI.json. Each is keyed by month, for example `{"2026-12":{"date":"2026-12-31","close":123.45}}`. Include the previous month and year-ago month, plus RSI history if needed. Use consistently split-adjusted prices. See scripts/pulse-trial.test.mjs for a complete offline example.
+
+## Staging publication after chart review
+
+The local runner stays read-only. For independently reviewed monthly charts, use `node scripts/pulse-publish-sql.mjs reviewed.json` to generate insert-only SQL for the staging D1 console. Keep inputs and SQL outside Git. The reader serves the published month through authenticated rankings. The legacy red Exit label means exit review in this trial.
+
+Example input format with illustrative data
+
+    {"month":"2026-12","benchmark":-2,"observations":[{"ticker":"EXAMPLE","letter":"X","green":true,"returnPct":-3}]}
+
+Supply the actual Nifty monthly percentage and the stock return for green XYZ. Use confirmed letters only. Leave unavailable readings out. Review row counts and the month before execution. A repeated insert leaves the previous month record intact. Confirm by reading back the saved document and comparing the unfiltered dashboard totals.
