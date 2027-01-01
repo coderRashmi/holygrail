@@ -3,7 +3,12 @@ import site from '../worker/index.js'
 const script=(await (await site.fetch(new Request('https://test/'),{})).text()).split('<script>')[1].split('</script>')[0]
 const nodes={},document={getElementById:id=>nodes[id]??={innerHTML:'',textContent:'',setAttribute(){}}}
 // Inject helper returning rendered HTML and exposed globals for sort state and filter helpers
-const ctx=new Function('document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},renderQoq:ticker=>{renderQoqPlaceholder(ticker);return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{},selectSignal:selectPulseSignal,selectCap:selectCapFilter,selectSector:selectSectorFilter,shiftOffset:shiftMonthOffset,reset:resetWinnerFilters,getFilterState:()=>({signal:selectedPulseSignal,cap:selectedCapFilter,sector:selectedSectorFilter,offset:selectedMonthOffset}),signalDist:_signalDistribution,capDist:_capDistribution,getVisibleMonths:getVisibleMonths}')(document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
+// T22–T41 exercise a historical fixture. Freeze only its clock.
+let asOf='2026-12-24T06:00:00Z'
+class FixtureDate extends Date {
+ constructor(...args){super(...(args.length?args:[asOf]))}
+}
+const ctx=new Function('Date','document','location','window','fetch',script+';return {render:rows=>{savedRows=rows;loaded=true;showRanks();return $("cards").innerHTML},renderQoq:ticker=>{renderQoqPlaceholder(ticker);return $("cards").innerHTML},sort:()=>winnerSort,sortBy:sortWinner,historyMonths:_allHistoricalMonths,getMonthSig:_getMonthSig,novSigs:()=>typeof novSignals!=="undefined"?novSignals:{},selectSignal:selectPulseSignal,selectCap:selectCapFilter,selectSector:selectSectorFilter,shiftOffset:shiftMonthOffset,reset:resetWinnerFilters,getFilterState:()=>({signal:selectedPulseSignal,cap:selectedCapFilter,sector:selectedSectorFilter,offset:selectedMonthOffset}),signalDist:_signalDistribution,capDist:_capDistribution,getVisibleMonths:getVisibleMonths}')(FixtureDate,document,{hash:'#winner',search:''},{addEventListener(){}},undefined)
 
 // Server-projection format rows: rankings.js computes intel server-side from full v.
 // Fixtures match the compact projection contract: score[], spark{counts,statuses?}, intel{}.
@@ -417,3 +422,6 @@ assert.ok(html47b.includes('aria-label="0 Small-cap"'),'T47b: Industrials sector
 ctx.reset()
 
 console.log('PASS: winner — no tabs, IPR ranking, sort state, all-history months (reverse-chron), monthly signal lookup, tableHead, secondary labels, blank slots, sort stability, server-projection data-contract, Winner Portfolio header, layout regressions T15-T20, monthly signal columns T21-T27, stage intel + combined filter T28-T32, new features T33-T40, wave-2 T41-T45, sector-sensitive counts T46-T47')
+
+asOf='2026-12-31T18:30:00Z'
+assert.equal(ctx.historyMonths()[0].key,'dec2026','India month rollover')
