@@ -28,7 +28,7 @@ export async function coreRequest(request,store,now=Date.now(),feed=prices){
   if(clock.closed<'2026-12'||(clock.closed==='2026-12'&&!pulse))return error('Recorded history is protected.')
   if(doc.signals[ticker])return Response.json({saved:true})
   const market=input.market
-  if(typeof market!=='string'||!/^(NSE|BSE):[A-Z0-9_&.-]{1,32}$/.test(market)||market==='BSE:NSE')return error('No verified mapping',400)
+  if(typeof market!=='string'||!/^(NSE|BSE):[A-Z0-9_&.-]{1,32}$/.test(market))return error('No verified mapping',400)
   const [venue,code]=market.split(':')
   const id=code.replaceAll('_','-')
   const candidates=venue==='BSE'?[id+'.BO']:[id+'.NS',id+'.BO']
@@ -38,7 +38,7 @@ export async function coreRequest(request,store,now=Date.now(),feed=prices){
    try{
     const stock=await feed(quote)
     const exchange=quote.endsWith('.BO')?'BSE':'NSE'
-    if(exchange==='BSE'&&venue!=='BSE'&&!sameCompany(stock.company,input.company))continue
+    if(exchange==='BSE'&&(venue!=='BSE'||ticker==='NSE')&&!sameCompany(stock.company,input.company))continue
     const row=reading(stock,index,clock.closed)
     if(Number(row.asOf.slice(-2))<25)continue
     doc.signals[ticker]={...row,source:model,market:exchange+':'+code,computed:new Date(now).toISOString()}

@@ -395,3 +395,16 @@ test('BSE fallback only with matching company, no hybrid series and no overwrite
  await run('ABC Limited')
  assert.equal(calls.length,0)
 })
+
+test('BSE:NSE is retried but cannot generate a letter with insufficient history',async t=>{
+ const f=fixture();t.after(()=>f.close())
+ const origin='https://example.test'
+ const seen=[]
+ const result=await coreRequest(new Request(origin+'/core/review',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({mode:'refresh',cycle:'2027-02',ticker:'NSE',market:'BSE:NSE',company:'National Stock Exchange of India'})}),f.store,Date.parse('2027-02-01'),async s=>{
+  seen.push(s)
+  return {company:'National Stock Exchange of India Limited'}
+ })
+ assert.deepEqual(seen,['^NSEI','NSE.BO'])
+ assert.equal(result.status,422)
+ assert.equal(await f.store.get('pulse/owner/jan2027.json'),null)
+})

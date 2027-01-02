@@ -59,15 +59,18 @@ function install(decide){
   if(!missing.length)return alert('All monthly readings are present.')
   if(!confirm('Run Dhanvantari 1.0 for '+missing.length+' missing readings for '+clock.closed+'? Existing dots are preserved.'))return
   busy=true
-  let failed=0
+  const failed=[]
   for(const [i,r] of missing.entries()){
    notice='Checking '+(i+1)+' / '+missing.length+' · '+r.ticker
    const msg=grid()?.querySelector('.coreNotice')
    if(msg)msg.textContent=notice
    try{await api({mode:'refresh',cycle:clock.cycle,ticker:r.ticker,company:r.company,market:chartSymbol(r)})}
-   catch{failed++}
+   catch(e){failed.push(r.ticker+' · '+e.message)}
   }
-  alert((missing.length-failed)+' saved · '+failed+' unavailable. Missing readings remain blank.')
+  const summary=(missing.length-failed.length)+' saved · '+failed.length+' unavailable. '+failed.join(' / ')
+  busy=false
+  if(missing.length===failed.length){notice=summary;redraw();return}
+  sessionStorage.setItem('core-run-result',summary)
   location.reload()
  }
  function decorate(){
@@ -91,6 +94,7 @@ function install(decide){
   tools.className='coreTools'
   const msg=document.createElement('small')
   msg.className='coreNotice';msg.role='status'
+  msg.style.overflowWrap='anywhere'
   msg.textContent=notice||(setup?'Setup · select the last tranche held before this month':clock?.open?'One purchase per company this month':'Outside the first week')
   const info=document.createElement('details')
   info.innerHTML='<summary>Value ⓘ</summary><p><b>VALUE</b> · Model growth exceeds price-implied growth by at least 5 percentage points and fair value covers the price.<br><b>GARP</b> · Growth at a reasonable price. All remaining cases between the model’s VALUE and PREMIUM tests.<br><b>PREMIUM</b> · Implied growth exceeds model growth by at least 5 percentage points. Fair value is an estimate, not a separate rating.</p>'
@@ -139,7 +143,12 @@ function install(decide){
  }
  renderWinners=function(...args){base(...args);decorate()}
  decorate()
- api().then(data=>{state=data;notice='';redraw()}).catch(()=>{notice='Positions unavailable · reload to retry';redraw()})
+ api().then(data=>{state=data;notice=sessionStorage.getItem('core-run-result')||'';sessionStorage.removeItem('core-run-result');redraw()}).catch(()=>{notice='Positions unavailable · reload to retry';redraw()})
+ setInterval(()=>{
+  if(state&&!busy&&grid()&&!document.hidden&&new Date(Date.now()+19800000).toISOString().slice(0,10)!==state.clock.date){
+   api().then(next=>{if(next.clock.date!==state.clock.date)location.reload()}).catch(()=>{})
+  }
+ },60000)
  // Refresh calendar and positions when a tab returns after a monthly boundary.
  document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!busy&&state&&grid()){
