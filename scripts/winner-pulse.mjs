@@ -5,6 +5,7 @@ import {evaluate,returns,shift} from '../src/domain/technical/pulse-trial.mjs'
 import {marketSymbol,prices,read,winners} from './pulse-data.mjs'
 
 const offline=process.env.PULSE_DATA
+if(!offline)throw Error('Legacy replay requires offline input. Run npm run pulse for Dhanvantari 1.0.')
 const home=process.env.PULSE_HOME || join(homedir(),offline?'.dhanvantari-replay':'.dhanvantari-pulse')
 mkdirSync(home,{recursive:true,mode:0o700})
 const path=name=>join(home,name+'.json')

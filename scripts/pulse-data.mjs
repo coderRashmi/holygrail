@@ -5,7 +5,7 @@ export function read(path, fallback) {
   return existsSync(path) ? JSON.parse(readFileSync(path,'utf8')) : fallback
 }
 
-export async function winners(home) {
+export async function winners(home,run) {
   const {chromium}=await import('playwright-core')
   const context=await chromium.launchPersistentContext(join(home,'browser'),{
     headless:false,channel:process.env.PULSE_BROWSER || 'chrome'
@@ -19,10 +19,11 @@ export async function winners(home) {
       typeof buildGrowthPortfolio==='function' && typeof loaded!=='undefined' && loaded,
       url,{timeout:180000})
     if(new URL(page.url()).origin!==url) throw Error('Unexpected origin')
-    return await page.evaluate(()=>{
+    const rows=await page.evaluate(()=>{
       if (rankMsg) throw Error(rankMsg)
-      return buildGrowthPortfolio().map(r=>({ticker:r.ticker,symbol:chartSymbol(r)}))
+      return buildGrowthPortfolio().map(r=>({ticker:r.ticker,company:r.company,symbol:chartSymbol(r)}))
     })
+    return run?await run(page,rows):rows
   } finally { await context.close() }
 }
 
