@@ -330,3 +330,81 @@ test('existing company assessment and granular MACHINE update run through D1 wit
   assert.deepEqual(compared.aliases[0].differences,['plugs'])
  }finally{f.close()}
 })
+
+import {coreRequest} from '../src/hosting/core.mjs'
+import {reviewClock,action,reading,model} from '../src/domain/technical/core-monthly.mjs'
+import {coreUI} from '../src/ui/core-review.mjs'
+import {shift} from '../src/domain/technical/pulse-trial.mjs'
+test('monthly review, IST boundaries and frozen history',()=>{
+ new Function(coreUI.split('<script>')[1].split('</script>')[0])
+ assert.equal(reviewClock(Date.parse('2026-12-31T18:30Z')).key,'dec2026')
+ assert.equal(reviewClock(Date.parse('2027-01-31T18:30Z')).key,'jan2027')
+ assert.equal(reviewClock(Date.parse('2027-01-07T18:30Z')).open,false)
+ for(let i=0;i<=4;i++){
+  assert.equal(action('Exit',i,true,false),'EXIT')
+  assert.equal(action('Hold',i,false,true),i===4?'HOLD FULL':'HOLD')
+  assert.equal(action('Add',i,false,true),i===4?'HOLD FULL':i?'ADD':'BUY')
+  assert.equal(action('Add',i,true,true),i===4?'HOLD FULL':'HOLD')
+  assert.equal(action(null,i,false,true),'')
+ }
+})
+test('D1 monthly initialization, revision checks, correction and rollover',async t=>{
+ const f=fixture();t.after(()=>f.close())
+ for(const [month,version] of [['dec2026','pulse-2'],['jan2027',model]]){
+  await f.store.put('pulse/owner/'+month+'.json',JSON.stringify({month,model:version,signals:{ABC:{status:'Add',letter:'A',green:true}}}))
+ }
+ const origin='https://example.test'
+ const run=(body,day='2027-01-02')=>coreRequest(new Request(origin+'/core/review',body?{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({ticker:'ABC',cycle:day.slice(0,7),...body})}:{}),f.store,Date.parse(day))
+ const initial={revision:null,mode:'initial',count:2}
+ const a=await (await run(initial)).json()
+ assert.equal(a.positions.ABC.count,2)
+ assert.equal((await run(initial)).status,409)
+ const b=await (await run({mode:'record',count:3,revision:a.revision})).json()
+ assert.equal(b.positions.ABC.used,'2027-01')
+ const add={mode:'record',count:4,revision:b.revision}
+ assert.equal((await run(add)).status,409)
+ assert.equal((await run(add,'2027-02-09')).status,409)
+ assert.equal((await run(add,'2027-02-01')).status,200)
+ const c=await (await run()).json()
+ assert.equal(c.positions.ABC.count,4)
+ assert.equal((await run({mode:'correct',count:3,revision:c.revision},'2027-02-01')).status,200)
+ assert.equal((await (await f.store.get('core-tranches/owner/v1.json')).json()).events.length,4)
+})
+test('BSE fallback only with matching company, no hybrid series and no overwrite',async t=>{
+ const f=fixture();t.after(()=>f.close())
+ const origin='https://example.test',month='2027-01'
+ const bars=delta=>Object.fromEntries(Array.from({length:28},(_,i)=>{
+  const m=shift(month,i-27),close=100+i*delta
+  return [m,{close,low:close-1,high:close+1,date:m+'-28'}]
+ }))
+ const index=bars(0),up=bars(2),down=bars(-1)
+ assert.equal(reading(up,index,month).letter,'C')
+ assert.equal(reading(down,index,month).status,'Exit')
+ let calls=[]
+ const feed=async s=>{calls.push(s);return s==='^NSEI'?index:s.endsWith('.NS')?{}:Object.assign({},up,{company:'ABC Ltd.'})}
+ const run=company=>coreRequest(new Request(origin+'/core/review',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({mode:'refresh',company,cycle:'2027-02',ticker:'ABC',market:'NSE:ABC'})}),f.store,Date.parse('2027-02-01'),feed)
+ assert.equal((await run('Another Ltd')).status,422)
+ calls=[]
+ assert.equal((await run('ABC Limited')).status,200)
+ assert.deepEqual(calls,['^NSEI','ABC.NS','ABC.BO'])
+ const doc=await (await f.store.get('pulse/owner/jan2027.json')).json()
+ assert.equal(doc.signals.ABC.market,'BSE:ABC')
+ assert.equal(doc.signals.ABC.status,'Add')
+ assert.equal(doc.model,model)
+ calls=[]
+ await run('ABC Limited')
+ assert.equal(calls.length,0)
+})
+
+test('BSE:NSE is retried but cannot generate a letter with insufficient history',async t=>{
+ const f=fixture();t.after(()=>f.close())
+ const origin='https://example.test'
+ const seen=[]
+ const result=await coreRequest(new Request(origin+'/core/review',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({mode:'refresh',cycle:'2027-02',ticker:'NSE',market:'BSE:NSE',company:'National Stock Exchange of India'})}),f.store,Date.parse('2027-02-01'),async s=>{
+  seen.push(s)
+  return {company:'National Stock Exchange of India Limited'}
+ })
+ assert.deepEqual(seen,['^NSEI','NSE.BO'])
+ assert.equal(result.status,422)
+ assert.equal(await f.store.get('pulse/owner/jan2027.json'),null)
+})

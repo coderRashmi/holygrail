@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "pulse": "node scripts/winner-pulse.mjs",
+    "pulse": "node scripts/monthly-core.mjs",
     "research:check": "node scripts/research-check.mjs",
     "generate": "node compose.mjs",
     "build": "bash scripts/build.sh",

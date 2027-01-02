@@ -1,4 +1,5 @@
 {
+  "keep_names": false,
   "name": "freedombits-staging",
   "main": "src/hosting/cloudflare.mjs",
   "compatibility_date": "2026-12-22",

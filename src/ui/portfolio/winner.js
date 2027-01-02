@@ -392,7 +392,7 @@ function renderWinners(visible, q) {
   // Col 9: Stage (first in Pulse group)
   // Cols 10–12: Monthly signal dots
   const monthCells = visibleMonths.map(m => monthSignalTd(r, m)).join('')
-  return '<tr class="' + toneClass + '">' +
+  return '<tr class="' + toneClass + '" data-core-ticker="' + esc(r.ticker) + '">' +
    iprCell + symbolCell + capCell +
    bqCell + bpCell + battrCell + catalystsCell +
    qoqTd(r) +

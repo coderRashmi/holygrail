@@ -1,3 +1,6 @@
+import {coreRequest} from './core.mjs'
+import {coreUI} from '../ui/core-review.mjs'
+import {model} from '../domain/technical/core-monthly.mjs'
 import {serveValue} from './value.mjs'
 import {valueUI} from '../ui/value-winner.mjs'
 import {gearModel,gearSeries} from '../domain/intelligence/fire-gears.mjs'
@@ -34,6 +37,7 @@ import {fireWinnerUI} from '../ui/fire-winner.mjs'
 // Called inside the existing staging authorization boundary.
 export async function fireFetch(app,request,bindings,db) {
  const path=new URL(request.url).pathname
+ if(path==='/core/review'&&bindings.stagingActionAliases)return coreRequest(request,bindings.BUCKET)
  const ticker=path.split('/')[2]
  const symbols=['TVSMOTOR','EICHERMOT']
  const all=path==='/fire/summary'
@@ -84,7 +88,7 @@ export async function fireFetch(app,request,bindings,db) {
   const {results}=await db.prepare("SELECT key,body FROM storage_objects WHERE key GLOB ?").bind('pulse/owner/*.json').all()
   for(const record of results){
    const doc=JSON.parse(record.body)
-   if(doc?.model!=='pulse-2'||!/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)20\d\d$/.test(doc.month)||record.key!=='pulse/owner/'+doc.month+'.json')continue
+   if(!['pulse-2',model].includes(doc?.model)||!/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)20\d\d$/.test(doc.month)||record.key!=='pulse/owner/'+doc.month+'.json')continue
    const signals={}
    for(const [ticker,row] of Object.entries(doc.signals||{})){
     if(/^[A-Z0-9&._-]{1,30}$/.test(ticker)&&['Add','Hold','Exit'].includes(row?.status)&&['A','B','C','X','Y','Z'].includes(row.letter)&&typeof row.green==='boolean')signals[ticker]={status:row.status}
@@ -93,7 +97,7 @@ export async function fireFetch(app,request,bindings,db) {
   }
  }
  const html=(await response.text()).replace(/<\/html>\s*$/i,()=>'<script>if(typeof monthlySignals!=="undefined")Object.assign(monthlySignals,'+JSON.stringify(publishedPulse)+')</script></html>')
- return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+strengthUI()+valueUI+'</html>'),{headers:response.headers})
+ return new Response(html.replace(/<\/html>\s*$/i,()=>'<script>var __name=function(fn){return fn}</script>'+fireWinnerUI+strengthUI()+valueUI+coreUI+'</html>'),{headers:response.headers})
 }
 
 function fireDocument(html){
