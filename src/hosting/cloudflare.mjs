@@ -1,3 +1,4 @@
+import {portfolioRequest} from './portfolios.mjs'
 import {fireFetch} from './fire.mjs'
 import {researchPage} from './research-page.mjs'
 import {actionAudit} from './action-audit.mjs'
@@ -31,6 +32,10 @@ export function createExternalWorker(application=app,providerFetch=fetch) {
   headers.set('oai-authenticated-user-id','owner')
   const guarded=new Request(request,{headers})
   try {
+   if(new URL(request.url).pathname==='/core/portfolios'){
+    const reply=await portfolioRequest(request,createD1ObjectStore(env.DB),env.OWNER_GITHUB_ID)
+    return privateResponse(reply.body,reply.status,reply.headers)
+   }
    const result=await fireFetch(application,guarded,{BUCKET:createD1ObjectStore(env.DB),stagingActionAliases:true},env.DB)
    return privateResponse(result.body,result.status,result.headers)
   }catch{return privateResponse('Staging storage is temporarily unavailable.',503)}

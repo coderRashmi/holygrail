@@ -354,7 +354,7 @@ test('D1 monthly initialization, revision checks, correction and rollover',async
   await f.store.put('pulse/owner/'+month+'.json',JSON.stringify({month,model:version,signals:{ABC:{status:'Add',letter:'A',green:true}}}))
  }
  const origin='https://example.test'
- const run=(body,day='2027-01-02')=>coreRequest(new Request(origin+'/core/review',body?{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({ticker:'ABC',cycle:day.slice(0,7),...body})}:{}),f.store,Date.parse(day))
+ const run=(body,day='2027-01-02')=>coreRequest(new Request(origin+'/core/review',body?{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({ticker:'ABC',cycle:day.slice(0,7),...body})}:{}),f.store,Date.parse(day),undefined,true)
  const initial={revision:null,mode:'initial',count:2}
  const a=await (await run(initial)).json()
  assert.equal(a.positions.ABC.count,2)
@@ -407,4 +407,72 @@ test('BSE:NSE is retried but cannot generate a letter with insufficient history'
  assert.deepEqual(seen,['^NSEI','NSE.BO'])
  assert.equal(result.status,422)
  assert.equal(await f.store.get('pulse/owner/jan2027.json'),null)
+})
+
+import {portfolioRequest} from '../src/hosting/portfolios.mjs'
+import {initialBooks,review,totals,change,balance} from '../src/domain/portfolio/core-book.mjs'
+test('owner portfolio migration, batches, personal limits, monthly history and confirmed exits',async t=>{
+ const f=fixture();t.after(()=>f.close())
+ const origin='https://example.test'
+ await f.store.put('core-tranches/owner/v1.json',JSON.stringify({positions:{MCX:{count:1,used:'2027-01'}}}))
+ const run=(body,owner='123')=>portfolioRequest(new Request(origin+'/core/portfolios',body?{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),f.store,owner,Date.parse('2027-01-02'))
+ let view=await (await run()).json()
+ assert.equal(view.rows[0].count,1)
+ assert.equal(view.rows[0].action,'VERIFY')
+ const post=async(data,status=200)=>{
+  const reply=await run({revision:view.revision,cycle:view.clock.cycle,id:view.selected,...data})
+  const json=await reply.json()
+  assert.equal(reply.status,status,json.message)
+  if(status===200)view=json
+ }
+ await post({mode:'opening',ticker:'MCX',steps:1,price:100,qty:20,last:100,date:'2026-12-20'})
+ await post({mode:'create',name:'Additional',capital:1000000})
+ assert.equal(view.rows.length,0)
+ const add=(...tickers)=>({mode:'include',picks:tickers.map(ticker=>({ticker,plan:'L'}))})
+ await post(add('AAA','BBB','CCC'))
+ await post(add('DDD','EEE'))
+ assert.equal(view.rows.length,5)
+ await post({...add('BAD'),revision:null},409)
+ await post(add(...Array.from({length:21},(_,i)=>'S'+i)))
+ assert.ok(view.stats.slots>view.limits.warn)
+ await post(add('ABC','DEF','GHI','JKL','MNO'),400)
+ assert.equal((await (await run()).json()).stats.slots,26)
+ assert.equal((await (await run(undefined,'456')).json()).rows.length,0)
+ await post({mode:'select',id:'core'})
+ assert.equal(view.rows[0].average,100)
+ await post({mode:'close',ticker:'MCX'},400)
+ await post({mode:'close',ticker:'MCX',confirmed:true})
+ assert.equal(view.rows.length,0)
+ assert.equal(view.history[0].archived.lots[0].qty,20)
+ assert.equal((await (await f.store.get('core-tranches/owner/v1.json')).json()).positions.MCX.count,1)
+})
+test('weighted cost, first week, 5% boundary, last purchase gate, exit before full and capacity',()=>{
+ const b=initialBooks(),p=b.portfolios[0],clock=reviewClock(Date.parse('2027-01-02'))
+ const signals={AAA:{status:'Add',close:105}}
+ const apply=data=>change(b,{id:'core',...data},clock,signals,'2027-01-02')
+ apply({mode:'include',picks:[{ticker:'AAA',plan:'L'}]})
+ const act=()=>review(p,'AAA',clock,signals).action
+ assert.equal(act(),'BUY')
+ apply({mode:'opening',ticker:'AAA',steps:1,qty:10,price:100,last:100,date:'2026-12-01'})
+ assert.equal(act(),'ADD')
+ signals.AAA.close=104.99;assert.equal(act(),'HOLD')
+ signals.AAA.close=105
+ const buy={mode:'purchase',price:120,ticker:'AAA',qty:5,date:'2027-01-02'}
+ apply(buy)
+ assert.equal(act(),'HOLD')
+ assert.throws(()=>apply(buy))
+ assert.equal(balance(p.holdings.AAA).average,1600/15)
+ const feb=reviewClock(Date.parse('2027-02-01'))
+ signals.AAA.close=120
+ assert.equal(review(p,'AAA',feb,signals).action,'HOLD')
+ signals.AAA.close=121
+ assert.equal(review(p,'AAA',feb,signals).action,'ADD')
+ for(let i=0;i<14;i++)p.holdings['T'+i]={plan:'P',lots:[{steps:4,qty:20,price:5}]}
+ assert.equal(totals(p).full,14)
+ p.holdings.AAA.lots[0].steps=3
+ assert.equal(review(p,'AAA',feb,signals).action,'HOLD')
+ p.holdings.AAA.lots[0].steps=4
+ assert.equal(act(),'HOLD FULL')
+ signals.AAA.status='Exit'
+ assert.equal(act(),'EXIT')
 })

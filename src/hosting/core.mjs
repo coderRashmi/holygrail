@@ -4,7 +4,7 @@ const symbol=/^[A-Z0-9&._-]{1,30}$/
 const key=clock=>'pulse/owner/'+clock.key+'.json'
 const error=(message,status=409)=>Response.json({message},{status})
 const conditional=obj=>({onlyIf:obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'}})
-export async function coreRequest(request,store,now=Date.now(),feed=prices){
+export async function coreRequest(request,store,now=Date.now(),feed=prices,legacyWrites=false){
  const clock=reviewClock(now)
  const obj=await store.get(positionKey)
  const book=obj?await obj.json():{version:1,positions:{},events:[]}
@@ -49,6 +49,7 @@ export async function coreRequest(request,store,now=Date.now(),feed=prices){
   const saved=await store.put(key(clock),JSON.stringify(doc),conditional(pulse))
   return saved?Response.json({saved:true}):error('Concurrent refresh. Retry.')
  }
+ if(!legacyWrites)return error('Use My Portfolio to edit holdings.')
  if(revision!==(obj?.etag??null))return error('Position changed. Reload before editing.')
  const prior=book.positions[ticker]||{count:0}
  const status=doc.signals[ticker]?.status

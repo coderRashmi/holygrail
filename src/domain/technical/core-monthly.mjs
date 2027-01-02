@@ -54,5 +54,5 @@ export function reading(stock,index,month){
  const letter=rsi<55?'XYZ'[Number(c<sar)+Number(c<stop)]:rsi<(rising?60:65)?'A':rsi<=(rising?70:74)?'B':'C'
  const green=year.spread>0
  const {revised}=decide(green,rsi>=55?'ABC':'XYZ',one.spread)
- return {letter,green,rsi,sar,stop,one,year,status:revised==='Exit review'?'Exit':revised,asOf:stock[month].date,bars:keys.length}
+ return {close:c,letter,green,rsi,sar,stop,one,year,status:revised==='Exit review'?'Exit':revised,asOf:stock[month].date,bars:keys.length}
 }
