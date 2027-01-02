@@ -97,7 +97,7 @@ export async function fireFetch(app,request,bindings,db) {
   }
  }
  const html=(await response.text()).replace(/<\/html>\s*$/i,()=>'<script>if(typeof monthlySignals!=="undefined")Object.assign(monthlySignals,'+JSON.stringify(publishedPulse)+')</script></html>')
- return new Response(html.replace(/<\/html>\s*$/i,()=>fireWinnerUI+strengthUI()+valueUI+coreUI+'</html>'),{headers:response.headers})
+ return new Response(html.replace(/<\/html>\s*$/i,()=>'<script>var __name=function(fn){return fn}</script>'+fireWinnerUI+strengthUI()+valueUI+coreUI+'</html>'),{headers:response.headers})
 }
 
 function fireDocument(html){
